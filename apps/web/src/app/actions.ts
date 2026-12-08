@@ -98,6 +98,35 @@ export async function registerAction(_prev: AuthState, formData: FormData): Prom
  *
  * Setting cookies from an action is fine; only *render* is forbidden from doing it.
  */
+/**
+ * The emailed link's sign-in, run only when the member presses the button on /auth/verify.
+ * A POST, never a GET: mail scanners open links, and a GET that signs in lets the scanner
+ * spend the link and the code that came with it (see auth/verify/page.tsx).
+ */
+export async function verifyLinkAction(formData: FormData): Promise<void> {
+  const token = String(formData.get('token') ?? '');
+  if (!token) redirect('/');
+
+  const res = await fetch(`${API_ORIGIN}/v1/auth/verify-link`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token }),
+    cache: 'no-store',
+  });
+  if (!res.ok) redirect('/?error=link');
+
+  const data = (await res.json()) as { accessToken: string; refreshToken: string };
+  const jar = await cookies();
+  const secure = process.env.NODE_ENV === 'production';
+  jar.set(ACCESS_COOKIE, data.accessToken, {
+    httpOnly: true, secure, sameSite: 'lax', path: '/', maxAge: ACCESS_MAX_AGE,
+  });
+  jar.set(REFRESH_COOKIE, data.refreshToken, {
+    httpOnly: true, secure, sameSite: 'lax', path: '/', maxAge: REFRESH_MAX_AGE,
+  });
+  redirect('/status');
+}
+
 export async function verifyCodeAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const email = String(formData.get('email') ?? '').trim();
   const code = String(formData.get('code') ?? '').replace(/\s/g, '');

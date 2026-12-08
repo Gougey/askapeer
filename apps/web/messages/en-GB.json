@@ -5,6 +5,8 @@
   },
   "auth": {
     "signInTitle": "Sign in",
+    "confirmLinkBody": "Press the button to finish signing in on this device.",
+    "confirmLinkButton": "Sign in to Askapeer",
     "registerTitle": "Create your account",
     "email": "Email",
     "legalName": "Full name (as on your professional register)",
