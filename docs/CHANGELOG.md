@@ -2,6 +2,10 @@
 
 **For:** the pilot group and the team · Each release has a version number, shown at the foot of the Profile screen ("Askapeer 0.9.0 · build a3f30f4 · 12 Nov 2026"). If something looks wrong, quoting that line tells us exactly what you are running.
 
+## 0.9.1 — 8 December 2026: signing in from a work email
+
+- **Sign-in codes now work from work email accounts.** Some work email systems, Microsoft 365 among them, open every link in an incoming email to check it is safe. Opening our sign-in link used to sign in straight away, so the check used up the link and the six-digit code that came with it. If you then typed the code, you were told it was not valid. The link now opens a page with a **Sign in to Askapeer** button, and nothing is used up until you press it. The code works as before.
+
 ## 0.9.0 — 12 November 2026: the pilot
 
 The first version real members use. Everything below was built and tested before the pilot began; this is the starting line rather than a list of changes.
