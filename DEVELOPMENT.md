@@ -2299,7 +2299,7 @@ the API cannot reach this Redis at all. That change must be deployed **before** 
    `flyctl volumes create redis_data -a askapeer-redis-fly -r lhr -s 1 --yes`.
 3. Set its password without printing it:
    `flyctl secrets set -a askapeer-redis-fly --stage REDIS_PASSWORD=$(openssl rand -hex 24)`.
-4. Deploy it from the repo root: `flyctl deploy --config infra/redis/fly.toml --ha=false`.
+4. Deploy it **from `infra/redis`**, which is the build context `start.sh` needs: `cd infra/redis && flyctl deploy --ha=false`.
    Check it with `flyctl ssh console -a askapeer-redis-fly -C 'sh -c "redis-cli -a $REDIS_PASSWORD --no-auth-warning ping"'`.
 5. Run the activity check, and confirm the Upstash queues hold no waiting, delayed or active jobs.
 6. Point the API at it. This restarts the API; the command reads the password from the Redis

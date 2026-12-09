@@ -3331,9 +3331,10 @@ deploy.</li>
 <code>flyctl volumes create redis_data -a askapeer-redis-fly -r lhr -s 1 --yes</code>.</li>
 <li>Set its password without printing it:
 <code>flyctl secrets set -a askapeer-redis-fly --stage REDIS_PASSWORD=$(openssl rand -hex 24)</code>.</li>
-<li>Deploy it from the repo root:
-<code>flyctl deploy --config infra/redis/fly.toml --ha=false</code>.
-Check it with
+<li>Deploy it <strong>from <code>infra/redis</code></strong>, which is
+the build context <code>start.sh</code> needs:
+<code>cd infra/redis &amp;&amp; flyctl deploy --ha=false</code>. Check
+it with
 <code>flyctl ssh console -a askapeer-redis-fly -C 'sh -c "redis-cli -a $REDIS_PASSWORD --no-auth-warning ping"'</code>.</li>
 <li>Run the activity check, and confirm the Upstash queues hold no
 waiting, delayed or active jobs.</li>

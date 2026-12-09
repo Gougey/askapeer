@@ -3,7 +3,7 @@
 # checking for work every few seconds. This is a flat ~$2.65/month: shared-cpu-1x 256 MB in
 # lhr plus a 1 GB volume. Runbook: "Redis" in DEVELOPMENT.md.
 #
-# Deploy from the repo root:  flyctl deploy --config infra/redis/fly.toml --ha=false
+# Deploy from THIS folder (the build context must contain start.sh):  cd infra/redis && flyctl deploy --ha=false
 app = "askapeer-redis-fly"
 primary_region = "lhr"
 
