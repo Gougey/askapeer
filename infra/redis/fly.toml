@@ -1,0 +1,24 @@
+# Askapeer's own Redis on Fly: the job queues (BullMQ) and the sign-in rate limits.
+# Replaces Upstash (askapeer-redis), which cost $24.61 in November 2026, mostly for the queues
+# checking for work every few seconds. This is a flat ~$2.65/month: shared-cpu-1x 256 MB in
+# lhr plus a 1 GB volume. Runbook: "Redis" in DEVELOPMENT.md.
+#
+# Deploy from the repo root:  flyctl deploy --config infra/redis/fly.toml --ha=false
+app = "askapeer-redis-fly"
+primary_region = "lhr"
+
+[build]
+  dockerfile = "Dockerfile"
+
+# ⚠️ No [http_service] and no [[services]], on purpose. That keeps Redis off the public
+# internet (only apps in this Fly organisation can reach askapeer-redis-fly.internal), and it
+# also means Fly's proxy never auto-stops the machine: it runs all the time, as a queue must.
+# One machine only (--ha=false). Two would be two separate Redis servers, not a pair.
+
+[mounts]
+  source = "redis_data"
+  destination = "/data"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

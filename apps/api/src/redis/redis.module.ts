@@ -21,6 +21,12 @@ export const REDIS = Symbol('REDIS');
       useFactory: (config: ConfigService): Redis =>
         new IORedis(config.get<string>('REDIS_URL') ?? 'redis://localhost:6379', {
           maxRetriesPerRequest: null, // required by BullMQ's blocking reads
+          /*
+           * Look the host up as IPv4 or IPv6, whichever it has. ioredis defaults to IPv4 only,
+           * and Fly's private network (`<app>.internal`, where our own Redis lives) is
+           * IPv6-only, so without this the API cannot reach it. See "Redis" in DEVELOPMENT.md.
+           */
+          family: 0,
         }),
     },
   ],

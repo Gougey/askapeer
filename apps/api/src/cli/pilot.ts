@@ -133,7 +133,7 @@ async function clearDown(pool: Pool, url: string, args: string[]): Promise<void>
   }
 
   const before = await counts(pool, [...CLEAR, ...KEEP]);
-  const redis = new IORedis(process.env.REDIS_URL ?? 'redis://localhost:6379', { maxRetriesPerRequest: null });
+  const redis = new IORedis(process.env.REDIS_URL ?? 'redis://localhost:6379', { maxRetriesPerRequest: null, family: 0 });
   try {
     const keys = await scanKeys(redis);
     const queues = QUEUES_TO_EMPTY.map((name) => new Queue(name, { connection: redis }));
