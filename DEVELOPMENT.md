@@ -2248,7 +2248,7 @@ so with Redis absent `POST /v1/auth/register` hangs indefinitely. Current stagin
 | Variable | Where | Notes |
 |---|---|---|
 | `DATABASE_URL` | Fly secret | `askapeer-db` |
-| `REDIS_URL` | Fly secret | `askapeer-redis` (Upstash, lhr) — secret, not `fly.toml [env]`, as the URL embeds a password |
+| `REDIS_URL` | Fly secret | `askapeer-redis` (Upstash, lhr) until the cutover below, then `askapeer-redis-fly.internal`, our own. A secret, not `fly.toml [env]`, as the URL embeds a password |
 | `POSTMARK_TOKEN` | Fly secret | the **Server** API token (Servers → your server → API Tokens), not the account token |
 | `EMAIL_PROVIDER` | Fly secret | `postmark`. A secret rather than `[env]` only because that is where it was set; note a secret **does** override a `fly.toml [env]` value of the same name |
 | `POSTMARK_WEBHOOK_SECRET` | Fly secret | **not yet set** — until it is, bounce and complaint callbacks are rejected and nothing reaches the suppression list |
@@ -2264,6 +2264,56 @@ for this yet; the moderator/administrator claims and their management surfaces a
 The Redis instance is created with **eviction disabled**. BullMQ requires a `noeviction`
 policy — under memory pressure an evicting Redis would silently drop queue keys and lose
 verification jobs, where a refused write fails loudly instead.
+
+### Redis: moving off Upstash (proposed December 2026)
+
+Upstash charges per command, and it cost **$24.61 in November 2026**, about a fifth of the Fly bill.
+Almost all of that is the three BullMQ queues (`verification`, `notifications`,
+`research-ingestion`) checking for work every few seconds, around the clock, even when idle. Our own Redis on a Fly
+machine costs a flat **~$2.65/month** (shared-cpu-1x 256 MB in lhr, plus a 1 GB volume).
+
+**What it is:** `infra/redis/` (`fly.toml`, `Dockerfile`, `start.sh`), app `askapeer-redis-fly`.
+- **Private only.** It has no `[http_service]` and no `[[services]]`, so nothing outside our Fly
+  organisation can reach it. For the same reason the proxy never auto-stops it.
+- **Password-protected.** The password comes from the app's Fly secret `REDIS_PASSWORD`.
+- **Never evicts.** `noeviction`, which BullMQ needs (see above).
+- **Saved to disk.** An append-only file on the volume, so jobs survive a restart, losing at
+  most a second.
+- **One machine** (`--ha=false`). Two would be two separate Redis servers, not a pair.
+
+⚠️ **IPv6.** `<app>.internal` addresses on Fly are IPv6-only, and ioredis looks hosts up as IPv4
+unless told otherwise. `redis.module.ts` and the pilot CLI pass `family: 0` (either). Without it
+the API cannot reach this Redis at all. That change must be deployed **before** the switch.
+
+**What is lost at the switch:** nothing that matters, if the queues are empty.
+- The research import's schedule is re-created when the API starts.
+- The sign-in rate-limit counters start again from zero.
+- Check that no job is waiting, delayed or active (step 5).
+
+**Cutover runbook.** Every step after the PR merge is a live change, so each needs Adrian's yes.
+
+1. Merge the PR that adds `infra/redis/` and `family: 0`. That deploys the API with the new
+   lookup, which still works with Upstash. Run the activity check first, as for any deploy.
+2. Create the app and its disk:
+   `flyctl apps create askapeer-redis-fly --org personal`, then
+   `flyctl volumes create redis_data -a askapeer-redis-fly -r lhr -s 1 --yes`.
+3. Set its password without printing it:
+   `flyctl secrets set -a askapeer-redis-fly --stage REDIS_PASSWORD=$(openssl rand -hex 24)`.
+4. Deploy it **from `infra/redis`**, which is the build context `start.sh` needs: `cd infra/redis && flyctl deploy --ha=false`.
+   Check it with `flyctl ssh console -a askapeer-redis-fly -C 'sh -c "redis-cli -a $REDIS_PASSWORD --no-auth-warning ping"'`.
+5. Run the activity check, and confirm the Upstash queues hold no waiting, delayed or active jobs.
+6. Point the API at it. This restarts the API; the command reads the password from the Redis
+   app so it is never shown:
+   `flyctl secrets set -a askapeer-api REDIS_URL="redis://default:$(flyctl ssh console -a askapeer-redis-fly -C 'printenv REDIS_PASSWORD' | tr -d '\r\n')@askapeer-redis-fly.internal:6379"`.
+7. Verify:
+   - `/health` reports `redis.reachable: true`.
+   - A sign-in code still sends, which exercises the rate limiter.
+   - `redis-cli keys 'bull:research-ingestion:*'` on the new machine shows the import schedule.
+   - The next import (00:00 or 12:00 UTC) logs as usual.
+8. **Rollback:** `flyctl redis status askapeer-redis` shows the Upstash URL. Set `REDIS_URL` back
+   to it.
+9. After a week without trouble, delete Upstash: `flyctl redis destroy askapeer-redis`. Billing
+   stops then.
 
 ### Machine autostop, and why one stays running
 
