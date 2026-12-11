@@ -46,6 +46,7 @@ export const CLEAR = [
   'community.notifications',
   'community.post_tags',
   'community.posts',
+  'community.push_subscriptions',
   'community.reports',
   'research.saved_articles',
 ] as const;

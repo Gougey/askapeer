@@ -5,10 +5,8 @@ import { resolveTheme } from '@askapeer/design-tokens';
  * Web app manifest — what makes AskaPeer installable to the home screen and, crucially for
  * the design phase, run **standalone**: full screen, no browser chrome.
  *
- * Deliberately no service worker yet. Standalone display needs only this file and the
- * icons; a service worker buys the Android install prompt, offline and push, and brings
- * cache invalidation with it — which would fight a daily cosmetic-iteration loop. It is
- * phase-2 work (FD-3), not now.
+ * The service worker (`public/sw.js`) does push notifications and nothing else. It caches
+ * nothing, so it cannot go on serving an old build after a deploy.
  *
  * Colours come from the design tokens rather than literals, so the installed app's chrome
  * cannot drift from the app it opens.

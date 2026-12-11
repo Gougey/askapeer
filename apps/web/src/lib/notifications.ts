@@ -131,8 +131,8 @@ export type NotificationPreference = {
 
 export type NotificationPreferences = {
   preferences: NotificationPreference[];
-  /** False while the push channel is inert (§6.2) — one flag for the whole screen. */
-  pushAvailable: boolean;
+  /** What a phone needs in order to subscribe, or null where push is not set up. */
+  pushKey: string | null;
 };
 
 async function apiGet<T>(path: string, token: string): Promise<T | null> {
@@ -179,7 +179,7 @@ export async function fetchNotificationPreferences(
   return (
     (await apiGet<NotificationPreferences>('/notification-preferences', token)) ?? {
       preferences: [],
-      pushAvailable: false,
+      pushKey: null,
     }
   );
 }

@@ -22,6 +22,7 @@
     "verify:backfill-chain": "tsx scripts/verify-backfill-chain.ts",
     "verify:spelling": "tsx scripts/verify-spelling.ts",
     "verify:source-failures": "tsx scripts/verify-source-failures.ts",
+    "verify:push": "tsx scripts/verify-push.ts",
     "verify:pilot": "tsx scripts/verify-pilot.ts",
     "pilot": "tsx src/cli/pilot.ts"
   },
@@ -39,12 +40,14 @@
     "ioredis": "^5.11.1",
     "pg": "^8.22.0",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.24",
     "@types/node": "^26.1.1",
     "@types/pg": "^8.20.0",
+    "@types/web-push": "^3.6.4",
     "drizzle-kit": "^0.31.10",
     "ts-node": "^10.9.2",
     "tsx": "^4.23.1",

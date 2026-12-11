@@ -45,7 +45,15 @@ export type AccountNoticeJob = {
   data: { handleId: string; payload: AccountNoticePayload; dedupeKey: string };
 };
 
-export type NotificationJob = ReplyEventJob | KudosEventJob | AccountNoticeJob | EmailJob;
+/** The same shape as an email, to the member's phones instead. */
+export type PushJob = { name: 'push'; data: EmailJob['data'] };
+
+export type NotificationJob =
+  | ReplyEventJob
+  | KudosEventJob
+  | AccountNoticeJob
+  | EmailJob
+  | PushJob;
 
 /**
  * Typed enqueue facade. Domain services depend on this rather than on a raw BullMQ

@@ -108,3 +108,8 @@ jobs:
       # stop it, not be silently emptied or silently left full of member data.
       - name: Pilot — admission fails closed, clear-down knows every table
         run: npm run verify:pilot -w apps/api
+
+      # A lock-screen message must never quote a discussion, and the server must only ever send
+      # to a real push service: the address comes from the member's browser.
+      - name: Push — lock-screen wording and where it may be sent
+        run: npm run verify:push -w apps/api

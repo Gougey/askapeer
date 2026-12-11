@@ -1916,11 +1916,9 @@ comment on the line.</p>
 <p>The app installs to the home screen and runs
 <strong>standalone</strong> — full screen, no browser chrome. That is
 the manifest (<code>apps/web/src/app/manifest.ts</code>) plus the icon
-set, and nothing else: <strong>there is deliberately no service
-worker.</strong> Standalone display does not need one, and a service
-worker’s cache invalidation would fight a daily cosmetic-iteration loop.
-Offline, push and the Android install prompt are phase-2 concerns
-(FD-3).</p>
+set, and a service worker that does push and nothing else (see “Push
+notifications”). ⚠️ It caches nothing, on purpose: offline use and its
+cache invalidation are a separate decision (FD-3).</p>
 <p>Things that only bite once installed, all handled and all no-ops in a
 normal browser tab:</p>
 <ul>
@@ -2535,12 +2533,50 @@ database role it would name the guarantee without providing it.</p>
 <p>Deferred, and why: <strong><code>mention</code></strong> needs
 EPIC-C’s <span class="citation" data-cites="mention">@mention</span>
 parser, which does not exist; the <strong>weekly digest</strong> needs
-<code>community.follows</code> (S7); <strong>push</strong> ships inert
-(§6.2) — the <code>push_enabled</code> preference is stored and shown
-greyed, but there is no <code>push_subscriptions</code> table or
-<code>/v1/push/*</code> yet, and no service worker to grant against. All
-three exist in the <code>notification_type</code> enum so adding them is
-behaviour, not a migration.</p>
+<code>community.follows</code> (S7). Both exist in the
+<code>notification_type</code> enum, so adding them is behaviour, not a
+migration.</p>
+<h3 id="push-notifications-december-2026">Push notifications (December
+2026)</h3>
+<p>Web Push, straight from the API to Apple’s or Google’s push service
+(<code>notifications/push/</code>).
+<code>community.push_subscriptions</code> (migration 0068) holds one row
+per phone switched on.</p>
+<ul>
+<li><strong>Two things must both be on:</strong> the phone (the switch
+in Settings › Notifications) and the type (the Push column). By default
+replies and followed discussions are on; awards and account notices are
+off. No preference row means the default, as for the other
+channels.</li>
+<li>⚠️ <strong>An iPhone needs the app on its home screen</strong> (iOS
+16.4+). In Safari push does not exist, and Settings shows how to install
+instead. iOS also asks permission only as the direct result of a tap, so
+<code>PushDevice</code> awaits nothing before
+<code>requestPermission()</code>.</li>
+<li>⚠️ <strong>A lock screen never quotes a discussion.</strong>
+<code>pushMessage</code> builds the words from the type alone.
+<code>npm run verify:push</code> pins that, in CI.</li>
+<li>⚠️ <strong>The server sends only to known push services</strong>
+(<code>isPushEndpoint</code>, same guard). The address comes from a
+member’s browser and our server posts to it, so unchecked it would let a
+member aim our server at the private network.</li>
+<li><strong>A phone that signs out stops hearing.</strong> The
+<code>ap_push</code> cookie says which row is this device, so the
+server-side sign-out can end it. Sign out everywhere removes every row.
+A row also goes when its push service answers 404 or 410.</li>
+<li>⚠️ <strong>The service worker (<code>public/sw.js</code>) has no
+fetch handler and no cache</strong>, so it cannot serve an old build
+after a deploy. It always shows something for a push: iOS withdraws
+permission from an app that does not.</li>
+<li><strong>On only where <code>VAPID_PUBLIC_KEY</code> and
+<code>VAPID_PRIVATE_KEY</code> are set</strong> (Fly secrets on the
+API). With neither, Settings says “coming soon”. ⚠️ Never replace a live
+pair: every phone would have to be switched on again.</li>
+<li><strong>Going native</strong> keeps the preferences, the wording and
+the queue. It adds <code>apns</code> and <code>fcm</code> to
+<code>push_subscriptions.transport</code>, and replaces
+<code>PushDevice</code> and the send.</li>
+</ul>
 <h3 id="sending-real-email">Sending real email</h3>
 <p>Mail goes through one seam — <code>notifications/email/</code> — and
 the provider is chosen by <code>EMAIL_PROVIDER</code>: <code>log</code>
@@ -3263,6 +3299,12 @@ Tokens), not the account token</td>
 <td><code>postmark</code>. A secret rather than <code>[env]</code> only
 because that is where it was set; note a secret <strong>does</strong>
 override a <code>fly.toml [env]</code> value of the same name</td>
+</tr>
+<tr>
+<td><code>VAPID_PUBLIC_KEY</code>, <code>VAPID_PRIVATE_KEY</code></td>
+<td>Fly secrets</td>
+<td>push notifications; both or neither. ⚠️ Never replaced once
+live</td>
 </tr>
 <tr>
 <td><code>POSTMARK_WEBHOOK_SECRET</code></td>

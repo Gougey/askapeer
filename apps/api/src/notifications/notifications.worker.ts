@@ -4,6 +4,7 @@ import type { Redis } from 'ioredis';
 import { REDIS } from '../redis/redis.module';
 import { NOTIFICATIONS_QUEUE_NAME } from './notifications.queue';
 import { NotificationsService } from './notifications.service';
+import { PushService } from './push/push.service';
 
 /**
  * The notifications worker (EPIC-G §5). A thin switch over the service, mirroring the
@@ -18,6 +19,7 @@ export class NotificationsWorker implements OnModuleInit, OnModuleDestroy {
   constructor(
     @Inject(REDIS) private readonly connection: Redis,
     private readonly notifications: NotificationsService,
+    private readonly push: PushService,
   ) {}
 
   onModuleInit(): void {
@@ -44,6 +46,12 @@ export class NotificationsWorker implements OnModuleInit, OnModuleDestroy {
             );
           case 'email':
             return this.notifications.deliverEmail(
+              job.data.handleId as string,
+              job.data.type as string,
+              job.data.payload,
+            );
+          case 'push':
+            return this.push.deliver(
               job.data.handleId as string,
               job.data.type as string,
               job.data.payload,

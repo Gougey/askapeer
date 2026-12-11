@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { JwtConfigModule } from '../auth/jwt-config.module';
 import { AppAccessGuard } from '../auth/app-access.guard';
@@ -11,6 +12,8 @@ import {
 import { NotificationsQueueModule } from './notifications.queue';
 import { NotificationsService } from './notifications.service';
 import { NotificationsWorker } from './notifications.worker';
+import { PushController } from './push/push.controller';
+import { PushService } from './push/push.service';
 
 /**
  * EPIC-G notifications (S10).
@@ -25,12 +28,13 @@ import { NotificationsWorker } from './notifications.worker';
  */
 @Module({
   imports: [
+    ConfigModule, // the push keys
     NotificationsQueueModule,
     JwtConfigModule, // JwtAuthGuard verifies the access token
     SettingsModule, // AppAccessGuard's paywall read
   ],
-  controllers: [NotificationsController, NotificationPreferencesController],
-  providers: [NotificationsService, NotificationsWorker, JwtAuthGuard, AppAccessGuard],
+  controllers: [NotificationsController, NotificationPreferencesController, PushController],
+  providers: [NotificationsService, NotificationsWorker, PushService, JwtAuthGuard, AppAccessGuard],
   exports: [NotificationsService],
 })
 export class NotificationsModule {}
