@@ -34,11 +34,7 @@ export class UpdateNotificationPreferenceDto {
   @IsBoolean()
   emailEnabled!: boolean;
 
-  /**
-   * Accepted and stored, but delivers nothing — the push channel ships inert (EPIC-G
-   * §6.2). Storing it from day one is what lets the channel be switched on later as a
-   * config change rather than a migration plus a UI change.
-   */
+  /** Reaches only phones the member has switched on (`push_subscriptions`). */
   @IsBoolean()
   pushEnabled!: boolean;
 }

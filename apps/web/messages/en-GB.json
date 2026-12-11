@@ -389,7 +389,24 @@
       },
       "notes": {
         "accountEmailLocked": "Email about your account status cannot be turned off — you need to know if your access changes.",
-        "pushComingSoon": "Push notifications are coming soon."
+        "pushComingSoon": "Push notifications are coming soon.",
+        "pushWhere": "Push reaches any phone where you have turned it on above."
+      },
+      "device": {
+        "loading": "Checking this phone…",
+        "label": "Push notifications on this phone",
+        "privacy": "Your lock screen never shows what a discussion is about or who posted.",
+        "unsupported": "This browser does not support push notifications.",
+        "needsInstall": "On an iPhone or iPad, push notifications need Askapeer on your home screen:",
+        "install1": "In Safari, tap Share, then Add to Home Screen.",
+        "install2": "Open Askapeer from your home screen and sign in with the six-digit code.",
+        "install3": "Come back to this page and turn push on.",
+        "blocked": "Notifications are blocked for Askapeer. Allow them in your browser's or phone's settings, then come back here.",
+        "blockedIos": "Notifications are blocked for Askapeer. In your iPhone's Settings, tap Notifications, then AskaPeer, and allow them.",
+        "test": "Send a test",
+        "testSent": "Test sent. It should arrive in a few seconds.",
+        "testFailed": "The test could not be sent. Turn push off and on again, then retry.",
+        "failed": "That did not work. Please try again."
       }
     },
     "security": {

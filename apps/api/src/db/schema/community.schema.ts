@@ -713,9 +713,8 @@ export const notificationPreferences = community.table(
     type: notificationType('type').notNull(),
     inAppEnabled: boolean('in_app_enabled').notNull().default(true),
     emailEnabled: boolean('email_enabled').notNull().default(true),
-    // Push ships inert (EPIC-G §6.2): the preference and its storage exist from day one
-    // so switching the channel on is a config change, not a migration plus a UI change.
-    // Default false — nothing is opted into a channel that currently delivers nothing.
+    // Says which types a member's phones are told about. It delivers nothing by itself: a
+    // phone must also be switched on (`push_subscriptions`).
     pushEnabled: boolean('push_enabled').notNull().default(false),
   },
   (t) => [
@@ -725,6 +724,29 @@ export const notificationPreferences = community.table(
       sql`not (type = 'verification_status_change' and email_enabled = false)`,
     ),
   ],
+);
+
+/**
+ * A phone or browser switched on for push (EPIC-G §6.2). One row per device, deleted when it
+ * signs out, is switched off, or its push service says it has gone.
+ *
+ * ⚠️ `endpoint` is the address of one person's phone: never log it or select it for display.
+ */
+export const pushSubscriptions = community.table(
+  'push_subscriptions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    handleId: uuid('handle_id')
+      .notNull()
+      .references(() => handles.id, { onDelete: 'cascade' }),
+    /** Native apps would add `apns` and `fcm`. */
+    transport: text('transport').notNull().default('web_push'),
+    endpoint: text('endpoint').notNull().unique(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('push_subscriptions_handle_idx').on(t.handleId)],
 );
 
 /**

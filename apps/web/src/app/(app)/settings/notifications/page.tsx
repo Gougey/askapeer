@@ -1,7 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 import { fetchNotificationPreferences } from '@/lib/notifications';
+import { pushSubscribed } from '@/lib/push-cookie';
 import { requireAccessToken } from '@/lib/session';
 import { PreferenceRow } from './PreferenceRow';
+import { PushDevice } from './PushDevice';
 
 /**
  * F4 — notification preferences: type × channel (EPIC-G §6.1, §8).
@@ -13,10 +15,12 @@ import { PreferenceRow } from './PreferenceRow';
  */
 export default async function NotificationSettingsPage() {
   const token = await requireAccessToken();
-  const [t, { preferences, pushAvailable }] = await Promise.all([
+  const [t, { preferences, pushKey }, subscribed] = await Promise.all([
     getTranslations('settings.notifications'),
     fetchNotificationPreferences(token),
+    pushSubscribed(token),
   ]);
+  const pushAvailable = Boolean(pushKey);
 
   const channelLabels = {
     inApp: t('channels.inApp'),
@@ -30,6 +34,21 @@ export default async function NotificationSettingsPage() {
       <div className="flex flex-col" style={{ gap: 'var(--space-1)' }}>
         <h1 className="text-xl font-semibold">{t('heading')}</h1>
       </div>
+
+      {pushKey && (
+        <section
+          className="border"
+          style={{
+            background: 'var(--color-surface)',
+            borderColor: 'var(--color-border)',
+            borderRadius: 'var(--radius)',
+            padding: 'var(--space-4)',
+            boxShadow: 'var(--shadow-card)',
+          }}
+        >
+          <PushDevice pushKey={pushKey} subscribed={subscribed} />
+        </section>
+      )}
 
       <div
         className="border"
@@ -82,11 +101,9 @@ export default async function NotificationSettingsPage() {
         {/* "Email notifications aren't being sent yet" used to sit here, unconditionally. It
             stopped being true when Postmark went live in August, and would have told every
             pilot colleague their email settings did nothing. */}
-        {!pushAvailable && (
-          <li className="text-xs" style={{ color: 'var(--color-muted)' }}>
-            {t('notes.pushComingSoon')}
-          </li>
-        )}
+        <li className="text-xs" style={{ color: 'var(--color-muted)' }}>
+          {t(pushAvailable ? 'notes.pushWhere' : 'notes.pushComingSoon')}
+        </li>
       </ul>
     </main>
   );

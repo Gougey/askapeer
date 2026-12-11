@@ -13,7 +13,7 @@ type Channel = 'inApp' | 'email' | 'push';
  *
  * §9.2: state is never colour alone. The knob moves, and `aria-checked` carries it.
  */
-function Switch({
+export function Switch({
   on,
   disabled,
   label,

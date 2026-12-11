@@ -1284,10 +1284,8 @@ an `input-zoom-allow` comment on the line.
 
 The app installs to the home screen and runs **standalone** — full screen, no browser
 chrome. That is the manifest (`apps/web/src/app/manifest.ts`) plus the icon set, and
-nothing else: **there is deliberately no service worker.** Standalone display does not
-need one, and a service worker's cache invalidation would fight a daily
-cosmetic-iteration loop. Offline, push and the Android install prompt are phase-2
-concerns (FD-3).
+a service worker that does push and nothing else (see "Push notifications"). ⚠️ It caches nothing, on
+purpose: offline use and its cache invalidation are a separate decision (FD-3).
 
 Things that only bite once installed, all handled and all no-ops in a normal browser tab:
 
@@ -1723,11 +1721,36 @@ target) lands with the real sender and the per-role split at the AWS migrate ste
 one database role it would name the guarantee without providing it.
 
 Deferred, and why: **`mention`** needs EPIC-C's @mention parser, which does not exist;
-the **weekly digest** needs `community.follows` (S7); **push** ships inert (§6.2) — the
-`push_enabled` preference is stored and shown greyed, but there is no
-`push_subscriptions` table or `/v1/push/*` yet, and no service worker to grant against.
-All three exist in the `notification_type` enum so adding them is behaviour, not a
-migration.
+the **weekly digest** needs `community.follows` (S7). Both exist in the `notification_type` enum, so
+adding them is behaviour, not a migration.
+
+### Push notifications (December 2026)
+
+Web Push, straight from the API to Apple's or Google's push service (`notifications/push/`).
+`community.push_subscriptions` (migration 0068) holds one row per phone switched on.
+
+- **Two things must both be on:** the phone (the switch in Settings › Notifications) and the type
+  (the Push column). By default replies and followed discussions are on; awards and account
+  notices are off. No preference row means the default, as for the other channels.
+- ⚠️ **An iPhone needs the app on its home screen** (iOS 16.4+). In Safari push does not exist, and
+  Settings shows how to install instead. iOS also asks permission only as the direct result of a
+  tap, so `PushDevice` awaits nothing before `requestPermission()`.
+- ⚠️ **A lock screen never quotes a discussion.** `pushMessage` builds the words from the type alone.
+  `npm run verify:push` pins that, in CI.
+- ⚠️ **The server sends only to known push services** (`isPushEndpoint`, same guard). The address
+  comes from a member's browser and our server posts to it, so unchecked it would let a member aim
+  our server at the private network.
+- **A phone that signs out stops hearing.** The `ap_push` cookie says which row is this device, so
+  the server-side sign-out can end it. Sign out everywhere removes every row. A row also goes when
+  its push service answers 404 or 410.
+- ⚠️ **The service worker (`public/sw.js`) has no fetch handler and no cache**, so it cannot serve an
+  old build after a deploy. It always shows something for a push: iOS withdraws permission from an
+  app that does not.
+- **On only where `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are set** (Fly secrets on the API). With
+  neither, Settings says "coming soon". ⚠️ Never replace a live pair: every phone would have to be
+  switched on again.
+- **Going native** keeps the preferences, the wording and the queue. It adds `apns` and `fcm` to
+  `push_subscriptions.transport`, and replaces `PushDevice` and the send.
 
 ### Sending real email
 
@@ -2238,6 +2261,7 @@ so with Redis absent `POST /v1/auth/register` hangs indefinitely. Current stagin
 | `REDIS_URL` | Fly secret | `askapeer-redis` (Upstash, lhr) until the cutover below, then `askapeer-redis-fly.internal`, our own. A secret, not `fly.toml [env]`, as the URL embeds a password |
 | `POSTMARK_TOKEN` | Fly secret | the **Server** API token (Servers → your server → API Tokens), not the account token |
 | `EMAIL_PROVIDER` | Fly secret | `postmark`. A secret rather than `[env]` only because that is where it was set; note a secret **does** override a `fly.toml [env]` value of the same name |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Fly secrets | push notifications; both or neither. ⚠️ Never replaced once live |
 | `POSTMARK_WEBHOOK_SECRET` | Fly secret | **not yet set** — until it is, bounce and complaint callbacks are rejected and nothing reaches the suppression list |
 | `VERIFICATION_SIMULATE` | `apps/api/fly.toml [env]` | staging only |
 | `ADMIN_EMAILS` | Fly secret | comma-separated allowlist for `/admin`; a **secret, not `[env]`**, because this repo is public and the list is the founders' personal email addresses |

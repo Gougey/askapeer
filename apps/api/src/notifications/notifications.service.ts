@@ -13,6 +13,7 @@ import {
   posts,
 } from '../db/schema';
 import { EmailSender } from './email/email.sender';
+import { PushService } from './push/push.service';
 import {
   LIVE_NOTIFICATION_TYPES,
   type AccountNoticePayload,
@@ -57,9 +58,15 @@ const DEFAULT_PAGE_SIZE = 20;
  * comment in the schema for why (a new type would otherwise need a backfill, and any
  * handle created before it ran would silently receive nothing).
  *
- * Push is off because the channel delivers nothing at MVP (EPIC-G §6.2).
+ * Push is on for what someone else has just said to you and off for the rest (Adrian, December
+ * 2026). Either way it reaches only a phone the member has switched on.
  */
-const CHANNEL_DEFAULTS: Channels = { inApp: true, email: true, push: false };
+const CHANNEL_DEFAULTS: Record<LiveNotificationType, Channels> = {
+  reply: { inApp: true, email: true, push: true },
+  thread_activity: { inApp: true, email: true, push: true },
+  kudos_received: { inApp: true, email: true, push: false },
+  verification_status_change: { inApp: true, email: true, push: false },
+};
 
 @Injectable()
 export class NotificationsService {
@@ -69,6 +76,7 @@ export class NotificationsService {
     @Inject(DRIZZLE) private readonly db: Database,
     @Inject(NOTIFICATIONS_QUEUE) private readonly queue: Queue,
     private readonly email: EmailSender,
+    private readonly push: PushService,
   ) {}
 
   /**
@@ -135,6 +143,7 @@ export class NotificationsService {
         commentId,
         actorHandleName: actor.handleName,
         snippet: toSnippet(comment.body),
+        to: comment.parentCommentId ? 'answer' : 'question',
       };
       await this.record(directRecipient, 'reply', payload, `reply:${commentId}`);
     }
@@ -204,7 +213,7 @@ export class NotificationsService {
     // With the in-app channel off there is no row to collapse into, and no read state to
     // key the email off — so the email cap becomes one per event, which is the best this
     // can do for a member who has turned the inbox off but left mail on.
-    let shouldEmail = channels.inApp === false;
+    let firstUnseen = channels.inApp === false;
 
     if (channels.inApp) {
       /*
@@ -239,17 +248,24 @@ export class NotificationsService {
       if (rows.length === 0) return;
       // A fresh row, or one whose count just reset — either way this is the first activity
       // the member has not already seen, so it is the one that earns an email.
-      shouldEmail = rows[0].inserted || Number(rows[0].count) === 1;
+      firstUnseen = rows[0].inserted || Number(rows[0].count) === 1;
     }
 
-    if (channels.email && shouldEmail) {
+    if (!firstUnseen) return;
+    /*
+     * ⚠️ **The comment is part of the job's id.** It used to be the member and thread alone, and
+     * BullMQ ignores an id it has seen before, finished jobs included, so a member got one
+     * email about a thread and then, usually, no more. `firstUnseen` is what limits these.
+     */
+    const jobKey = `thread-${payload.postId}-${handleId}-${payload.lastCommentId}`;
+    if (channels.email) {
       await this.queue.add(
         'email',
         { handleId, type: 'thread_activity', payload },
-        // One in-flight email job per (member, thread) — the same collapse as the row.
-        { jobId: `email-thread-${payload.postId}-${handleId}` },
+        { jobId: `email-${jobKey}` },
       );
     }
+    if (channels.push) await this.queuePush(handleId, 'thread_activity', payload, jobKey);
   }
 
   /** Kudos was awarded to a post or comment (EPIC-D). */
@@ -333,6 +349,23 @@ export class NotificationsService {
         { jobId: `email-${dedupeKey.replace(/:/g, '-')}` },
       );
     }
+    if (channels.push) {
+      await this.queuePush(handleId, type, payload, dedupeKey.replace(/:/g, '-'));
+    }
+  }
+
+  /**
+   * Queue one notification to the member's phones. Its own job for the same reason email has
+   * one, and tried once: see `PushService.send`.
+   */
+  private async queuePush(
+    handleId: string,
+    type: LiveNotificationType,
+    payload: NotificationPayload,
+    key: string,
+  ): Promise<void> {
+    if (!this.push.publicKey || !(await this.push.hasDevices(handleId))) return;
+    await this.queue.add('push', { handleId, type, payload }, { jobId: `push-${key}`, attempts: 1 });
   }
 
   /** The inbox (E1), newest first. */
@@ -435,8 +468,9 @@ export class NotificationsService {
   /** The F4 matrix: every live type, stored values layered over the defaults. */
   async getPreferences(handleId: string): Promise<{
     preferences: PreferenceRow[];
-    /** False for the whole platform while the channel is inert (EPIC-G §6.2) — one flag
-     *  rather than a per-row one, so the UI has a single place to read "coming soon". */
+    /** What a phone needs in order to subscribe, or null where push is not set up at all. */
+    pushKey: string | null;
+    /** The same fact as a flag, for a web build from before `pushKey`. */
     pushAvailable: boolean;
   }> {
     const preferences = await Promise.all(
@@ -446,7 +480,11 @@ export class NotificationsService {
         emailLocked: type === 'verification_status_change',
       })),
     );
-    return { preferences, pushAvailable: false };
+    return {
+      preferences,
+      pushKey: this.push.publicKey,
+      pushAvailable: this.push.publicKey !== null,
+    };
   }
 
   /**
@@ -509,7 +547,7 @@ export class NotificationsService {
           eq(notificationPreferences.type, type),
         ),
       );
-    const channels = pref ?? CHANNEL_DEFAULTS;
+    const channels = pref ?? CHANNEL_DEFAULTS[type];
     return type === 'verification_status_change' ? { ...channels, email: true } : channels;
   }
 

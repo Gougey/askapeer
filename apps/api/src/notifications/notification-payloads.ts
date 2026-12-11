@@ -9,8 +9,7 @@
  * 1. **Handle-attributed only.** A payload names handles, never members. The service has
  *    no route to a real name anyway, and it must stay that way as this file grows.
  * 2. **Push copy is generated, never quoted.** Anything textual below (`postTitle`,
- *    `snippet`) is for the authenticated in-app inbox only. When the push channel is
- *    switched on, its copy is built from the *type* alone — "New reply on your post" —
+ *    `snippet`) is for the authenticated in-app inbox only. Push copy (`push-policy.ts`) is built from the *type* alone — "New reply on your post" —
  *    because a push body can surface on a lock screen, where even de-identified case
  *    discussion text does not belong.
  */
@@ -46,6 +45,8 @@ export type ReplyPayload = {
    *  discloses nothing the thread does not already show. */
   actorHandleName: string;
   snippet: string;
+  /** What was replied to, for the push copy. Absent on rows written before December 2026. */
+  to?: 'question' | 'answer';
 };
 
 /**

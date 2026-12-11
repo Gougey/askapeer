@@ -9,11 +9,18 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { and, desc, eq, gt, isNull } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../db/db.module';
 import { EmailSender } from '../notifications/email/email.sender';
 import { isUniqueViolation } from '../db/pg-errors';
-import { handles, magicLinks, members, reapplicationAttempts, refreshTokens } from '../db/schema';
+import {
+  handles,
+  magicLinks,
+  members,
+  pushSubscriptions,
+  reapplicationAttempts,
+  refreshTokens,
+} from '../db/schema';
 import { AdminAccessService } from '../admin/admin-access.service';
 import { VerificationService } from '../verification/verification.service';
 import type { RegisterDto } from './auth.dto';
@@ -331,6 +338,13 @@ export class AuthService {
       .set({ revokedAt: new Date() })
       .where(and(eq(refreshTokens.memberId, memberId), isNull(refreshTokens.revokedAt)))
       .returning({ id: refreshTokens.id });
+    // A lost phone must stop hearing from us, not only stop being able to reply.
+    await this.db.delete(pushSubscriptions).where(
+      inArray(
+        pushSubscriptions.handleId,
+        this.db.select({ id: handles.id }).from(handles).where(eq(handles.memberId, memberId)),
+      ),
+    );
     return { revoked: revoked.length };
   }
 

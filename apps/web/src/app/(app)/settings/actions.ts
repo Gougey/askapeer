@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { API_ORIGIN } from '@/lib/api';
 import type { NotificationPreference } from '@/lib/notifications';
+import { forgetPush, PUSH_COOKIE, rememberPush } from '@/lib/push-cookie';
 import { cookies } from 'next/headers';
 import { ACCESS_COOKIE, getAccessToken, REFRESH_COOKIE } from '@/lib/session';
 
@@ -40,6 +41,49 @@ export async function setNotificationPreferenceAction(update: PreferenceUpdate):
   revalidatePath('/settings/notifications');
 }
 
+/** Register this device for push. Answers whether it worked, for the switch to show. */
+export async function enablePushAction(sub: {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}): Promise<boolean> {
+  const token = await getAccessToken();
+  if (!token) return false;
+  try {
+    const res = await fetch(`${API_ORIGIN}/v1/push/subscriptions`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth }),
+      cache: 'no-store',
+    });
+    if (!res.ok) return false;
+    await rememberPush(((await res.json()) as { id: string }).id);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function disablePushAction(): Promise<void> {
+  await forgetPush();
+}
+
+/** Send a test notification to this device, and no other. */
+export async function testPushAction(): Promise<boolean> {
+  const token = await getAccessToken();
+  const id = (await cookies()).get(PUSH_COOKIE)?.value;
+  if (!token || !id) return false;
+  try {
+    const res = await fetch(
+      `${API_ORIGIN}/v1/push/subscriptions/${encodeURIComponent(id)}/test`,
+      { method: 'POST', headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' },
+    );
+    return res.ok && ((await res.json()) as { sent: boolean }).sent;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Sign out on every device, not just this one.
  *
@@ -64,6 +108,7 @@ export async function signOutEverywhereAction(): Promise<void> {
   });
 
   const jar = await cookies();
+  jar.delete(PUSH_COOKIE); // the API has already ended every device's subscription
   jar.delete(ACCESS_COOKIE);
   jar.delete(REFRESH_COOKIE);
   redirect('/');
