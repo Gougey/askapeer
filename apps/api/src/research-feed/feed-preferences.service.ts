@@ -37,7 +37,11 @@ export class FeedPreferencesService {
       query: row?.query ?? undefined,
       evidence: (row?.evidence as FeedFilters["evidence"]) ?? undefined,
       periodYears: row?.periodYears ?? undefined,
-      sort: (row?.sort as FeedFilters["sort"]) ?? "newest",
+      /*
+       * `recommended` was withdrawn in December 2026 and some members' rows still hold it. Read
+       * as no choice, so the keyword decides, rather than rewriting what they saved.
+       */
+      sort: row?.sort === "relevance" || row?.sort === "newest" ? row.sort : undefined,
     };
   }
 

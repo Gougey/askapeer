@@ -16,6 +16,18 @@ const DEFAULT_PAGE_SIZE = 20;
  * return nothing while the post sits there correctly tagged.
  */
 const TAG_TEXT = sql`(t.name || ' ' || array_to_string(t.synonyms, ' '))`;
+/**
+ * Words that name a *kind* of heading rather than a place. The taxonomy files things under
+ * "Lower Limb MSK conditions" and "Lower Limb muscles", and a tag answers to the headings above
+ * it, so left in, the word "conditions" alone would reach 497 of the 1,274 tags. Dropped from a
+ * heading only: a tag whose own name says "joint" still answers to it.
+ */
+const HEADING_WORDS = '\\m(msk|conditions?|muscles?|joints?|ligaments?|bones?|landmarks?)\\M';
+/**
+ * How much of a thread's answers is indexed for one search. A tsvector may not exceed 1 MB, and
+ * past it Postgres raises an error, which would fail every search rather than that one thread.
+ */
+const MAX_ANSWER_TEXT = 200_000;
 /** Below this a trigram match returns half the corpus; above it, real typos stop matching. */
 const TRGM_THRESHOLD = 0.3;
 
@@ -70,10 +82,11 @@ export type SearchQuery = {
  * rather than cost, because it would mean shipping case discussions to an external
  * service. The pieces here are that section's design made concrete.
  *
- * **Tags are half the recall, not a filter bolted on the side.** Members search "knee",
- * and the corpus says the word "knee" in four posts while ten are *tagged* somewhere under
- * the knee. Folding tag and category names into the match is what closes that gap, and it
- * is the reason the tag vocabulary earns its keep beyond browsing.
+ * **A discussion is searched as one document**: its title, its text, its tags and its answers
+ * (Adrian, December 2026). The keyword box is the only control, so "knee rehab" has to find a
+ * post tagged *Knee* that says "rehab"; matched source by source, all the words had to be in
+ * the one place. A tag answers to the headings above it too, so "knee" finds a post tagged
+ * *Anterior cruciate ligament*, which is what the old tag filter's subtree did.
  */
 @Injectable()
 export class SearchService {
@@ -129,14 +142,14 @@ export class SearchService {
   /**
    * One query, two modes.
    *
-   * Ranking is §4's: text relevance leads (`ts_rank_cd`), recency breaks ties, and kudos
-   * is a light nudge among equally-relevant results — it never drives rank, or search
-   * becomes a popularity contest and a good answer to an unpopular question disappears.
+   * Ranking is by **where the words were found**: the title, then the question's own text, then
+   * its tags, then its answers. `ts_rank_cd` and then recency decide within each of those. Kudos
+   * never drives rank, or search becomes a popularity contest and a good answer to an unpopular
+   * question disappears.
    *
-   * A tag or category hit contributes a flat bonus rather than a weighted lexeme. The
-   * alternative — concatenating tag names into the ranked vector at query time — would
-   * defeat the GIN index on `posts.tsv`, turning every search into a sequential scan for
-   * a relevance difference nobody could perceive.
+   * ⚠️ **Every published post's document is built for each search.** Fine for a pilot of tens of
+   * posts, and for thousands. Past that, store the document on the post and index it; the
+   * taxonomy makes that more than a trigger, since renaming a tag changes every post beneath it.
    */
   private async run(
     term: string,
@@ -199,6 +212,42 @@ export class SearchService {
           select p.id from community.posts p
            where p.status = 'published' and p.type = ${query.type}`;
 
+    const tsq = searchQuery(term);
+    const documents = sql`
+      with recursive lineage as (
+        select distinct pt.tag_id as leaf, t.parent_id, ${TAG_TEXT} as words
+          from community.post_tags pt join community.tags t on t.id = pt.tag_id
+        union all
+        select l.leaf, t.parent_id, regexp_replace(${TAG_TEXT}, ${HEADING_WORDS}, '', 'gi')
+          from lineage l join community.tags t on t.id = l.parent_id
+      ),
+      documents as materialized (
+        select p.id, p.tsv as own, p.tsv || coalesce(tg.vec, '') as tagged,
+               p.tsv || coalesce(tg.vec, '') || coalesce(an.vec, '') as everything
+          from community.posts p
+          left join lateral (
+            select setweight(to_tsvector('english', string_agg(l.words, ' ')), 'C') as vec
+              from community.post_tags pt join lineage l on l.leaf = pt.tag_id
+             where pt.post_id = p.id
+          ) tg on true
+          left join lateral (
+            select setweight(
+                     to_tsvector('english', left(string_agg(c.body, ' ' order by c.created_at),
+                                                 ${MAX_ANSWER_TEXT}::int)), 'D') as vec
+              from community.comments c
+             where c.post_id = p.id and c.status = 'published'
+          ) an on true
+         where p.status = 'published'
+      )
+      select d.id,
+             case when ts_filter(d.own, '{a}') @@ ${tsq} then 3
+                  when d.own @@ ${tsq} then 2
+                  when d.tagged @@ ${tsq} then 1
+                  else 0 end as place,
+             ts_rank_cd(d.everything, ${tsq}) as rank
+        from documents d
+       where d.everything @@ ${tsq}`;
+
     const candidates = !term
       ? browse
       : fuzzy
@@ -209,40 +258,7 @@ export class SearchService {
           select pt.post_id from community.post_tags pt
             join community.tags t on t.id = pt.tag_id
            where ${TAG_TEXT} % ${term}`
-      : sql`
-          select p.id from community.posts p
-           where p.status = 'published'
-             and p.tsv @@ ${searchQuery(term)}
-          union
-          select pt.post_id from community.post_tags pt
-            join community.tags t on t.id = pt.tag_id
-           where to_tsvector('english', ${TAG_TEXT}) @@ ${searchQuery(term)}`;
-
-    /*
-     * The re-check that makes negation behave — applied **only when the query negates**.
-     *
-     * Without it `knee -runner` returned every post tagged "Knee Joint" whose body said
-     * "runner", because the tag branch matched a name containing "knee" and not "runner".
-     * With it applied to every query it cost 258ms against 42ms, because it rebuilds a
-     * tsvector per candidate. Since it can only ever *change* the answer when the query
-     * excludes something, it now runs only then: `websearch_to_tsquery` turns a `-term`
-     * into `!`, and that is exactly the shape this is for.
-     */
-    const negated = /(^|\s)-\S/.test(term);
-    const negationGuard =
-      negated && !fuzzy
-        ? [
-            sql`(
-              p.tsv
-              || setweight(to_tsvector('english', coalesce((
-                   select string_agg(${TAG_TEXT}, ' ')
-                   from community.post_tags pt
-                   join community.tags t on t.id = pt.tag_id
-                   where pt.post_id = p.id
-                 ), '')), 'C')
-            ) @@ ${searchQuery(term)}`,
-          ]
-        : [];
+      : documents;
 
     // Newest first when there is no text to rank by — the only honest order for "show me
     // everything tagged X". Kudos deliberately does not lead here either, for the same
@@ -251,15 +267,7 @@ export class SearchService {
       ? sql`p.created_at desc, p.id desc`
       : fuzzy
       ? sql`similarity(p.title, ${term}) desc, p.created_at desc, h.kudos_total desc, p.id desc`
-      : sql`(
-          ts_rank_cd(p.tsv, ${searchQuery(term)})
-          + case when exists (
-              select 1 from community.post_tags pt
-              join community.tags t on t.id = pt.tag_id
-              where pt.post_id = p.id
-                and to_tsvector('english', ${TAG_TEXT}) @@ ${searchQuery(term)}
-            ) then 0.15 else 0 end
-        )`;
+      : sql`cd_ids.place desc, cd_ids.rank desc, p.created_at desc, p.id desc`;
 
     // A tag filter matches the tag *and its whole subtree*. Picking "Lower Limb" must find a
     // post tagged "Achilles tendinopathy" — the composer's picker drops an ancestor when a
@@ -281,7 +289,6 @@ export class SearchService {
       sql`h.status = 'active'`,
       query.category ? sql`p.category_id = ${query.category}` : sql`true`,
       query.type ? sql`p.type = ${query.type}` : sql`true`,
-      ...negationGuard,
       ...tagPredicate,
     ];
     const where = conditions.reduce((acc, c, i) => (i === 0 ? c : sql`${acc} and ${c}`));

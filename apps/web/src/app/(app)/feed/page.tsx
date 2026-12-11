@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { ArticleCard } from '@/components/ArticleCard';
 import { InfiniteList } from '@/components/InfiniteList';
+import { ResultsBar } from '@/components/ResultsBar';
 import { parseFeedFilters, type RawFeedParams } from '@/lib/feed-filters';
 import {
   fetchFeed,
@@ -54,8 +55,9 @@ export default async function FeedPage({
    */
   const url = parseFeedFilters(params);
 
-  const [t, saved, oldestYear, savedCount] = await Promise.all([
+  const [t, ts, saved, oldestYear, savedCount] = await Promise.all([
     getTranslations('feed'),
+    getTranslations('search'),
     // Only worth a round trip when the URL has not already said what to ask.
     url.asked ? Promise.resolve(null) : fetchFeedCriteria(token),
     // Needed on every visit, including the ones that fetch no articles: the period control
@@ -76,13 +78,10 @@ export default async function FeedPage({
       };
 
   /*
-   * **What counts as a criterion**, used in three places that must agree: whether to run a
-   * search on arrival, whether the panel opens itself, and what the summary line is called.
-   * `newest` is the baseline sort, so choosing it is not asking for anything.
+   * **What counts as a criterion**, used in two places that must agree: whether to run a search
+   * on arrival, and whether the panel opens itself. The order is not one: it asks for nothing.
    */
-  const anyCriteria = Boolean(
-    filters.q || filters.evidence || filters.years || (filters.sort && filters.sort !== 'newest'),
-  );
+  const anyCriteria = Boolean(filters.q || filters.evidence || filters.years);
 
   /*
    * ⚠️ A bare `/feed` **with remembered criteria still runs them** — that is what makes coming
@@ -143,51 +142,36 @@ export default async function FeedPage({
         closes it, even one with no criteria, because folding away is what Apply means.
       */}
       <FilterPanel
+        key={filterKey}
         filters={filters}
-        open={!url.asked && !anyCriteria}
-        anyCriteria={anyCriteria}
+        open={(!url.asked && !anyCriteria) || (page !== null && page.articles.length === 0)}
         oldestYear={oldestYear}
       />
 
       {/* No prompt when nothing is set: the line under the heading says what the page is for,
           and the open panel is the instruction. */}
-      {page === null ? null : page.articles.length === 0 ? (
-        <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
-          {t('noMatches')}
-        </p>
-      ) : (
+      {page === null ? null : (
         <>
-          {/*
-            What was searched, and what it found (Andrew, 21 October 2026): "721 articles found
-            for your search of “Achilles rehabilitation”". Once Apply folds the panel away the
-            keyword is no longer on screen, so this line is the only place it is restated — with
-            the type of paper and period too, which the folded panel hides as well.
-
-            A corrected spelling says so here, in the same line: the panel keeps what the member
-            typed (so the remembered criteria are theirs), and the count is of the corrected
-            search the list actually shows. `total` is on the first page only; a no-JS ?cursor
-            page simply has no line.
-          */}
+          {/* How many, and in what order. `total` is on the first page only; a no-JS ?cursor
+              page has no line. The panel above says what was searched for, and keeps what the
+              member typed even when a corrected spelling is what found these. */}
           {page.total !== null && (
-            <p className="text-sm" style={{ color: 'var(--color-muted)' }} aria-live="polite">
-              {[
+            <ResultsBar
+              count={t('resultsCount', { count: page.total })}
+              note={
                 page.correctedQuery && filters.q
-                  ? t('resultsCorrected', {
-                      count: page.total,
-                      query: filters.q,
-                      corrected: page.correctedQuery,
-                    })
-                  : filters.q
-                    ? t('resultsFor', { count: page.total, query: filters.q })
-                    : t('resultsAll', { count: page.total }),
-                filters.evidence ? t(`evidence.${filters.evidence}`) : null,
-                filters.years ? t('periodYears', { count: filters.years }) : null,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
+                  ? ts('corrected', { query: filters.q, corrected: page.correctedQuery })
+                  : undefined
+              }
+              sort={page.total === 0 ? null : filters.q ? (filters.sort ?? 'relevance') : 'newest'}
+              canRank={Boolean(filters.q)}
+              path="/feed"
+              params={feedFilterParams({ ...filters, applied: true }).toString()}
+            />
           )}
           <InfiniteList
+            // A new order arrives without a page load, so without this the old list would stay.
+            key={`list:${filterKey}`}
             listClassName="flex flex-col"
             listStyle={{ gap: 'var(--space-3)' }}
             initialCursor={page.nextCursor}

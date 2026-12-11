@@ -82,7 +82,7 @@ export type FeedFilters = {
   /** Years back from now. Relative, never a pair of dates — a stored absolute range rots. */
   periodYears?: number;
   /** Defaults to `newest` — the baseline a cleared panel returns to. */
-  sort?: 'recommended' | 'newest' | 'relevance';
+  sort?: 'newest' | 'relevance';
 };
 
 @Injectable()
@@ -208,36 +208,6 @@ export class FeedService {
     const query = filters.query?.trim() ?? '';
 
     /*
-     * **The default ordering — "Recommended".** Evidence weight, a gentle recency decay, and
-     * a small bonus for being placeable in the clinical taxonomy at all.
-     *
-     * It used to carry a fourth term, the weighted match against the member's stored
-     * interests, and was called "For you" because of it. That term is gone with the interests
-     * themselves; what is left is a judgement about the *paper*, identical for every member,
-     * so the label says "Recommended" and no longer implies a personalisation that is not
-     * happening.
-     */
-    const composite = sql`(
-         a.intrinsic_score
-         + 1.0 / (1.0 + (extract(epoch from (now() - coalesce(a.published_date, a.created_at)))
-                         / 86400.0) / 180.0)
-         /*
-          * Without this the first page was entirely *untagged* systematic reviews — top-ranked
-          * on evidence and recency alone, with nothing on the card to show they had anything
-          * to do with sports medicine ("Pure Cognitive Training on Gait and Balance in Older
-          * Adults" led the feed). That the classifier could place an article is real evidence
-          * it belongs here, and capped low so it nudges rather than decides.
-          *
-          * ⚠️ **Reads a stored count, and must keep doing so.** Written as a correlated
-          * count over article_tags it was one index search per article *in the table* every
-          * time the feed was ordered — loops=144587 in the plan, and 52 seconds for a single
-          * page once the backfill had grown the corpus. (No backticks in here: this comment
-          * lives inside a template literal, and one of them ends the query.)
-          */
-         + least(0.45, 0.15 * a.tag_count)
-       )`;
-
-    /*
      * **Relevance without a keyword is not an ordering**, it is a tie across the whole
      * corpus — `ts_rank` of an empty query is zero for every row. The panel only offers it
      * when a keyword is present; this is the matching guard for a hand-rolled request, and
@@ -259,8 +229,7 @@ export class FeedService {
     const ordering =
       sort === 'newest'
         ? sql`a.published_date desc nulls last, a.intrinsic_score desc`
-        : sort === 'relevance'
-          ? /*
+        : /*
              * ⚠️ **Ranks `tsv_title`, matches on `tsv`.** Ranking the full vector meant
              * detoasting 1,705 bytes per matching row — 5.8 seconds for a keyword with 19,468
              * matches. The title vector is a tenth of the size and stays inline.
@@ -270,8 +239,7 @@ export class FeedService {
              * about the thing first, everything else falling back to newest.
              */
             sql`ts_rank_cd(a.tsv_title, ${searchQuery(query)}) desc,
-                a.published_date desc nulls last`
-          : sql`${composite} desc, a.published_date desc nulls last`;
+                a.published_date desc nulls last`;
 
     const { rows } = await this.db.execute<FeedRow>(sql`
       ${this.tagRegion}

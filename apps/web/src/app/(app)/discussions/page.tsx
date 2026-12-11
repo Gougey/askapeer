@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { discussionFilterParams, parseDiscussionFilters, type RawDiscussionParams } from '@/lib/discussion-filters';
-import { fetchPosts, fetchSearch, fetchTags, type Tag } from '@/lib/forum';
+import { fetchPosts, fetchSearch } from '@/lib/forum';
 import { requireAccessToken } from '@/lib/session';
-import { tagText } from '@/lib/tag-text';
 import { PostCard } from '@/components/PostCard';
 import { BackToStart } from '@/components/LoadMore';
+import { ResultsBar } from '@/components/ResultsBar';
 import { InfiniteList } from '@/components/InfiniteList';
 import { loadMorePosts, loadMoreResults } from './load-more';
 import { SearchPanel } from './SearchPanel';
@@ -34,12 +34,11 @@ export default async function DiscussionsPage({
   // carried onto a search URL would be refused rather than ignored.
   const cursor = asked && !/^\d{1,20}$/.test(params.cursor ?? '') ? undefined : params.cursor;
 
-  const [t, list, found, tags] = await Promise.all([
+  const [t, ts, list, found] = await Promise.all([
     getTranslations('discussions'),
+    getTranslations('search'),
     asked ? null : fetchPosts(token, cursor),
     asked ? fetchSearch(token, { ...filters, cursor }) : null,
-    // Only for a page already showing a search: its panel and summary line need the names.
-    asked ? fetchTags(token) : null,
   ]);
   const posts = found?.posts ?? list?.posts ?? [];
   const nextCursor = found?.nextCursor ?? list?.nextCursor ?? null;
@@ -68,8 +67,7 @@ export default async function DiscussionsPage({
           that found nothing opens the panel, since amending it is the only thing left to do. */}
       <SearchPanel
         key={filterKey}
-        filters={filters}
-        initialTags={tags}
+        query={filters.q ?? ''}
         open={asked && posts.length === 0}
       />
 
@@ -78,32 +76,27 @@ export default async function DiscussionsPage({
       {cursor && <BackToStart href={base} />}
 
       {found && !cursor && (
-        <p className="text-sm" style={{ color: 'var(--color-muted)' }} aria-live="polite">
-          {[
-            found.total === 0
-              ? t('noMatches')
-              : found.correctedQuery && filters.q
-                ? t('resultsCorrected', {
-                    count: found.total,
-                    query: filters.q,
-                    corrected: found.correctedQuery,
-                  })
-                : found.didYouMean && filters.q
-                  ? t('resultsClose', { count: found.total, query: filters.q })
-                  : filters.q
-                    ? t('resultsFor', { count: found.total, query: filters.q })
-                    : t('resultsAll', { count: found.total }),
-            ...tagNames(filters.tags, tags),
-            filters.type ? t(`type.${filters.type}`) : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </p>
+        <ResultsBar
+          count={t('resultsCount', { count: found.total })}
+          note={
+            found.correctedQuery && filters.q
+              ? ts('corrected', { query: filters.q, corrected: found.correctedQuery })
+              : found.didYouMean && filters.q
+                ? ts('close', { query: filters.q })
+                : undefined
+          }
+          sort={found.total === 0 ? null : (filters.sort ?? 'relevance')}
+          canRank
+          path="/discussions"
+          params={filterKey}
+        />
       )}
 
       {found ? (
         posts.length > 0 && (
           <InfiniteList
+            // A new order arrives without a page load, so without this the old list would stay.
+            key={`list:${filterKey}`}
             listClassName="flex flex-col gap-3"
             initialCursor={nextCursor}
             loadMore={loadMoreResults.bind(null, filters)}
@@ -144,11 +137,4 @@ export default async function DiscussionsPage({
       )}
     </main>
   );
-}
-
-function tagNames(ids: string[], tags: Tag[] | null): string[] {
-  return ids.flatMap((id) => {
-    const tag = tags?.find((candidate) => candidate.id === id);
-    return tag ? [tagText(tag)] : [];
-  });
 }

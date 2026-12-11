@@ -43,7 +43,10 @@ export const EVIDENCE_TYPES = [
   'other',
 ] as const;
 
-/** The three orderings the filter panel offers. Relevance needs a keyword; the service falls back. */
+/**
+ * Relevance needs a keyword; the service falls back. `recommended` is no longer offered, and is
+ * still accepted because old links carry it and a refused value is an error page.
+ */
 export const FEED_SORTS = ['recommended', 'newest', 'relevance'] as const;
 
 /**
@@ -149,7 +152,7 @@ export class ResearchFeedController {
       query: query.q,
       evidence: query.evidence,
       periodYears: query.years,
-      sort: query.sort,
+      sort: query.sort === 'recommended' ? undefined : query.sort,
     };
 
     /*

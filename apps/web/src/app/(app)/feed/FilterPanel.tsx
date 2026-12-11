@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { EVIDENCE_TYPES } from '@/lib/evidence';
-import type { FeedFilters, FeedSort } from '@/lib/research-feed';
+import { SearchSummary } from '@/components/SearchSummary';
+import type { FeedFilters } from '@/lib/research-feed';
 
 /** Relative, never a pair of dates: an absolute range saved as a setting is wrong next year. */
 const PERIODS = [1, 5, 10, 15] as const;
 
 /**
- * What Clear returns the panel to: no keyword, any type, any time, newest first.
+ * What Clear returns the panel to: no keyword, any type, any time.
  *
  * ⚠️ **Clear resets the controls; it does not navigate.** It used to be a link back to
  * `/feed`, which looked broken the moment the panel began remembering the last criteria used
@@ -17,7 +18,7 @@ const PERIODS = [1, 5, 10, 15] as const;
  * because an unasked visit is exactly when the remembered criteria are applied. Emptying the
  * fields where they stand is what the button was always taken to mean.
  */
-const BLANK = { q: '', evidence: '', years: '', sort: 'newest' as FeedSort };
+const BLANK = { q: '', evidence: '', years: '' };
 
 /**
  * The My Research criteria panel.
@@ -30,7 +31,7 @@ const BLANK = { q: '', evidence: '', years: '', sort: 'newest' as FeedSort };
  * ⚠️ **There is no clinical-areas row any more.** The panel used to carry a tag picker that
  * overrode the member's stored interests for a view, and saving wrote those tags back as the
  * interests. After testing, Adrian took interests out of this screen altogether: My Research
- * answers the keyword, type of paper, period and sort, and nothing else. The corpus is still
+ * answers the keyword, type of paper and period, and nothing else. The corpus is still
  * classified against the taxonomy — that is what puts the chips on a card — but no part
  * of a member's profile reaches this page.
  *
@@ -46,13 +47,10 @@ const BLANK = { q: '', evidence: '', years: '', sort: 'newest' as FeedSort };
 export function FilterPanel({
   filters,
   open,
-  anyCriteria,
   oldestYear,
 }: {
   filters: FeedFilters;
   open: boolean;
-  /** Whether anything is actually set — decides which of the two labels the summary shows. */
-  anyCriteria: boolean;
   /**
    * How far back the corpus reaches, for the "Any time" label.
    *
@@ -63,44 +61,20 @@ export function FilterPanel({
   oldestYear: number | null;
 }) {
   const t = useTranslations('feed');
+  const ts = useTranslations('search');
 
   /*
-   * All four controls are held in state rather than left uncontrolled, which they were until
+   * The controls are held in state rather than left uncontrolled, which they were until
    * Clear needed to exist: a `type="reset"` restores each field's *default*, and the defaults
    * here are the member's last-used criteria — the very thing Clear is for getting rid of.
-   *
-   * The keyword is also what decides whether Relevance is offerable, since `ts_rank` of an
-   * empty query is zero for every row.
    */
   const [criteria, setCriteria] = useState({
     q: filters.q ?? '',
     evidence: filters.evidence ?? '',
     years: filters.years ? String(filters.years) : '',
-    sort: (filters.sort ?? 'newest') as FeedSort,
   });
   const set = <K extends keyof typeof criteria>(key: K, value: (typeof criteria)[K]) =>
     setCriteria((current) => ({ ...current, [key]: value }));
-
-  /*
-   * **Typing a keyword switches the sort to Relevance; clearing it switches back.**
-   *
-   * Andy's complaint was that a word mentioned deep in an abstract pulled in papers it was
-   * not really about. That is true, and it was an *ordering* problem rather than a matching
-   * one: the index already ranks a title match well above an abstract match, but the default
-   * sort is Newest, which throws that away and interleaves the two by date. Measured on the
-   * corpus, sorting by relevance puts 18 of the top 20 "return to play" results in the title
-   * — while leaving the abstract matches reachable underneath, which deleting them would not.
-   *
-   * ⚠️ **It stops as soon as the member touches the sort themselves.** Testing the first
-   * version caught this: choose Newest deliberately with a keyword in the box, type one more
-   * character, and it flipped you back to Relevance — a control that argues with you. A
-   * suggestion may only be made while nobody has expressed a preference.
-   *
-   * The reverse flip is not a nicety and happens either way: relevance ranks nothing without
-   * words, and its option disables itself when the keyword goes, which would otherwise leave
-   * a disabled option selected.
-   */
-  const [sortChosen, setSortChosen] = useState(false);
 
   /*
    * **Apply is a real form submission**, so the browser keeps the current page on screen while
@@ -123,17 +97,6 @@ export function FilterPanel({
     window.addEventListener('pageshow', restored);
     return () => window.removeEventListener('pageshow', restored);
   }, []);
-  const onQuery = (value: string) =>
-    setCriteria((current) => ({
-      ...current,
-      q: value,
-      sort:
-        value.trim() !== '' && current.sort === 'newest' && !sortChosen
-          ? 'relevance'
-          : value.trim() === '' && current.sort === 'relevance'
-            ? 'newest'
-            : current.sort,
-    }));
 
   const field = {
     background: 'var(--color-surface)',
@@ -144,22 +107,19 @@ export function FilterPanel({
   return (
     <details
       open={open}
-      className="border"
+      className="group border"
       style={{ borderColor: 'var(--color-border)', borderRadius: 'var(--radius)' }}
     >
-      <summary
-        className="filter-summary flex items-center justify-between px-3 py-2 text-sm font-medium"
-        style={{ color: 'var(--color-accent)' }}
-      >
-        {/*
-          Two labels, because the control does two jobs and the member needs to know which one
-          is in front of them: with nothing set it is how you start, and with a search running
-          it is how you start another or adjust this one.
-        */}
-        <span>{anyCriteria ? t('searchAmend') : t('search')}</span>
-        {/* Points down closed, up open — the caret has to agree with the panel. */}
-        <span className="filter-caret" aria-hidden="true">▾</span>
-      </summary>
+      {/* What was actually searched, not what is being typed: `filters`, never `criteria`. */}
+      <SearchSummary
+        criteria={[
+          filters.q,
+          filters.evidence ? t(`evidence.${filters.evidence}`) : null,
+          filters.years ? t('periodYears', { count: filters.years }) : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      />
 
       <div className="filter-panel">
         <form
@@ -204,15 +164,22 @@ export function FilterPanel({
             distinguishable from an untouched visit.
           */}
           <input type="hidden" name="f" value="1" />
+          {/* Every new search starts in its own best order; the results line changes it. Sent
+              rather than left out, because the API remembers it along with the rest. */}
+          <input
+            type="hidden"
+            name="sort"
+            value={criteria.q.trim() === '' ? 'newest' : 'relevance'}
+          />
 
           <label className="flex flex-col" style={{ gap: 'var(--space-1)' }}>
-            <span className="text-sm font-medium">{t('keywordLabel')}</span>
+            <span className="text-sm font-medium">{ts('keywordLabel')}</span>
             <input
               name="q"
               type="search"
               value={criteria.q}
-              onChange={(event) => onQuery(event.target.value)}
-              placeholder={t('keywordPlaceholder')}
+              onChange={(event) => set('q', event.target.value)}
+              placeholder={ts('keywordPlaceholder')}
               autoCapitalize="none"
               autoCorrect="off"
               className="border px-3 py-2"
@@ -220,28 +187,14 @@ export function FilterPanel({
             />
           </label>
 
-          {/*
-            The three dropdowns share a line, as asked. They are narrow at phone width and the
-            selects truncate their options rather than wrap, which is the trade the single row
-            buys: all three choices visible at once without scrolling the panel.
-          */}
-          {/*
-            ⚠️ **These three are `text-sm`, below the 16px the input-zoom guard asks for.**
-            Adrian asked for a smaller font because a chosen option was being truncated in a
-            third of a phone's width. The trade is real and is the thing that guard exists to
-            prevent: iOS Safari zooms the page when a control under 16px is tapped. It is
-            least bad here — a `<select>` opens a native picker rather than a keyboard, so the
-            zoom is brief and nothing reflows under a caret — but if it proves annoying on
-            device the fix is shorter option labels, not a viewport lock.
-          */}
-          <div className="grid grid-cols-3" style={{ gap: 'var(--space-2)' }}>
+          <div className="grid grid-cols-2" style={{ gap: 'var(--space-2)' }}>
             <label className="flex min-w-0 flex-col" style={{ gap: 'var(--space-1)' }}>
               <span className="text-sm font-medium">{t('evidenceLabel')}</span>
               <select
                 name="evidence"
                 value={criteria.evidence}
                 onChange={(event) => set('evidence', event.target.value)}
-                className="w-full border px-2 py-2 text-sm" /* input-zoom-allow — see below */
+                className="w-full border px-2 py-2 text-sm" /* input-zoom-allow: longest option is cut short at 16px */
                 style={field}
               >
                 <option value="">{t('anyEvidence')}</option>
@@ -259,7 +212,7 @@ export function FilterPanel({
                 name="years"
                 value={criteria.years}
                 onChange={(event) => set('years', event.target.value)}
-                className="w-full border px-2 py-2 text-sm" /* input-zoom-allow — see below */
+                className="w-full border px-2 py-2 text-sm" /* input-zoom-allow: longest option is cut short at 16px */
                 style={field}
               >
                 <option value="">
@@ -272,51 +225,16 @@ export function FilterPanel({
                 ))}
               </select>
             </label>
-
-            <label className="flex min-w-0 flex-col" style={{ gap: 'var(--space-1)' }}>
-              <span className="text-sm font-medium">{t('sortLabel')}</span>
-              <select
-                name="sort"
-                value={criteria.sort}
-                onChange={(event) => {
-                  setSortChosen(true);
-                  set('sort', event.target.value as FeedSort);
-                }}
-                className="w-full border px-2 py-2 text-sm" /* input-zoom-allow — see below */
-                style={field}
-              >
-                {/*
-                  "Recommended", not "For you": the ordering is evidence weight, recency decay
-                  and a nudge for being placeable in the taxonomy — a judgement about the
-                  paper, identical for every member. The interest-match term that earned the
-                  old name is gone with the interests.
-                */}
-                <option value="recommended">{t('sortRecommended')}</option>
-                <option value="newest">{t('sortNewest')}</option>
-                {/*
-                  Relevance ranks words, so without a keyword it is not an ordering at all —
-                  `ts_rank` of an empty query is zero for every row. Offered only once there is
-                  something to rank by; the API falls back if it arrives anyway.
-                */}
-                <option value="relevance" disabled={criteria.q.trim() === ''}>
-                  {t('sortRelevance')}
-                </option>
-              </select>
-            </label>
           </div>
 
           <div className="flex" style={{ gap: 'var(--space-2)' }}>
             <button
               type="button"
-              onClick={() => {
-                // Clear means clear, including the memory of a preference expressed.
-                setSortChosen(false);
-                setCriteria({ ...BLANK });
-              }}
+              onClick={() => setCriteria({ ...BLANK })}
               className="flex-1 border px-3 py-2 text-center text-sm font-medium"
               style={{ borderColor: 'var(--color-border-strong)', borderRadius: 'var(--radius)' }}
             >
-              {t('clearFilters')}
+              {ts('clear')}
             </button>
             <button
               type="submit"
@@ -332,10 +250,10 @@ export function FilterPanel({
                   role="status"
                 >
                   <span className="spinner" aria-hidden="true" />
-                  {t('searching')}
+                  {ts('searching')}
                 </span>
               ) : (
-                t('applyFilters')
+                ts('apply')
               )}
             </button>
           </div>
