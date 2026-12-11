@@ -40,8 +40,8 @@ export type ArticleDetail = FeedArticle & {
   discussionId: string | null;
 };
 
-/** The three orderings the filter panel offers. Relevance needs a keyword. */
-export type FeedSort = 'recommended' | 'newest' | 'relevance';
+/** The two orderings. Relevance needs a keyword. */
+export type FeedSort = 'newest' | 'relevance';
 
 /**
  * What the filter panel asks for.

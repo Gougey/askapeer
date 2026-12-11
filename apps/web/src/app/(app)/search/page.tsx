@@ -8,9 +8,9 @@ import { redirect } from 'next/navigation';
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; tag?: string | string[]; in?: string }>;
+  searchParams: Promise<{ q?: string; in?: string }>;
 }) {
-  const { q, tag, in: scope } = await searchParams;
+  const { q, in: scope } = await searchParams;
   const params = new URLSearchParams();
   if (scope === 'papers') {
     // `f` is what tells My Research this URL is a search: see `lib/feed-filters.ts`.
@@ -20,7 +20,6 @@ export default async function SearchPage({
   }
   if (q) params.set('q', q);
   // Anything malformed is dropped by the page it lands on (`lib/discussion-filters.ts`).
-  for (const id of [tag ?? []].flat()) params.append('tag', id);
   const query = params.toString();
   redirect(query ? `/discussions?${query}` : '/discussions');
 }

@@ -17,8 +17,8 @@
  * removed from the panel altogether, but the rule it taught is the reason this module exists.
  */
 
-/** The three orderings the panel offers. Relevance needs a keyword; the API falls back. */
-export const FEED_SORTS = ['recommended', 'newest', 'relevance'] as const;
+/** The two orderings. Relevance needs a keyword; the API falls back. */
+export const FEED_SORTS = ['newest', 'relevance'] as const;
 export type FeedSortValue = (typeof FEED_SORTS)[number];
 
 /** The evidence ladder, as the API names it. Kept in step with `lib/evidence.ts`. */

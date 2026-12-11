@@ -45,6 +45,8 @@ check('an empty value never reaches the API — the crash this exists for', () =
 check('an unknown evidence type or sort is dropped', () => {
   assert.equal(parseFeedFilters({ evidence: 'meta_analysis' }).evidence, undefined);
   assert.equal(parseFeedFilters({ sort: 'kudos' }).sort, undefined);
+  // Withdrawn in December 2026; links carrying it are still about.
+  assert.equal(parseFeedFilters({ sort: 'recommended' }).sort, undefined);
 });
 
 check('the period is clamped to what the API accepts', () => {

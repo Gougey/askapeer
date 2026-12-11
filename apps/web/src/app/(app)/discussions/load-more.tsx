@@ -1,7 +1,7 @@
 'use server';
 
 import type { DiscussionFilters } from '@/lib/discussion-filters';
-import { fetchPosts, fetchSearch, fetchTags, type Tag } from '@/lib/forum';
+import { fetchPosts, fetchSearch } from '@/lib/forum';
 import { getAccessToken } from '@/lib/session';
 import { PostCard } from '@/components/PostCard';
 import type { InfinitePage } from '@/components/InfiniteList';
@@ -54,10 +54,4 @@ export async function loadMoreResults(
     ),
     nextCursor,
   };
-}
-
-/** The tag vocabulary, for when the search panel is opened. See `SearchPanel` for why then. */
-export async function loadTags(): Promise<Tag[]> {
-  const token = await getAccessToken();
-  return token ? fetchTags(token) : [];
 }

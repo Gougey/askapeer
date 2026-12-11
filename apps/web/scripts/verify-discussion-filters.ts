@@ -24,10 +24,7 @@ function check(name: string, fn: () => void): void {
   }
 }
 
-const A = '5ff0c8f0-cf01-5858-9531-3d948b33f3f5'; // uuid5, as the taxonomy's ids are
-const B = '8f154a67-48e9-5121-9939-30cd821acf0e';
-const C = 'facea412-97a9-5f0d-a0cc-64ee53f72e62';
-const D = '11111111-2222-5333-8444-555555555555';
+const A = '5ff0c8f0-cf01-5858-9531-3d948b33f3f5'; // a tag id, as old links carry
 
 check('a bare visit is the list', () => {
   assert.equal(parseDiscussionFilters({}).asked, false);
@@ -42,23 +39,19 @@ check('a keyword is trimmed, and blank is nothing', () => {
 check('a keyword longer than the API accepts is cut, not sent', () => {
   assert.equal(parseDiscussionFilters({ q: 'x'.repeat(500) }).q?.length, 200);
 });
-check('one tag arrives as a string and is still a tag', () => {
-  assert.deepEqual(parseDiscussionFilters({ tag: A }).tags, [A]);
-  assert.equal(parseDiscussionFilters({ tag: A }).asked, true);
+// `tag` and `type` were criteria until December 2026, and links carrying them are still about.
+const old = (params: Record<string, unknown>) =>
+  parseDiscussionFilters(params as Parameters<typeof parseDiscussionFilters>[0]);
+check('an old link by tag or type alone is the list, not an empty search', () => {
+  assert.equal(old({ tag: A }).asked, false);
+  assert.equal(old({ tag: '', type: 'case_discussion', sort: 'best' }).asked, false);
 });
-check('an empty or malformed tag is dropped: this exact value took My Research down', () => {
-  assert.deepEqual(parseDiscussionFilters({ tag: '' }).tags, []);
-  assert.deepEqual(parseDiscussionFilters({ tag: ['not-a-uuid', A] }).tags, [A]);
-});
-check('a URL of nothing but rubbish falls back to the list', () => {
-  assert.equal(parseDiscussionFilters({ tag: 'rubbish', type: 'poll', sort: 'best' }).asked, false);
-});
-check('no more than the three tags the API allows, and no repeats', () => {
-  assert.deepEqual(parseDiscussionFilters({ tag: [A, A, B, C, D] }).tags, [A, B, C]);
-});
-check('an unknown type is dropped', () => {
-  assert.equal(parseDiscussionFilters({ type: 'poll' }).type, undefined);
-  assert.equal(parseDiscussionFilters({ type: 'case_discussion' }).type, 'case_discussion');
+check('an old link with a keyword keeps the keyword and nothing else', () => {
+  assert.deepEqual(old({ q: 'knee', tag: [A], type: 'question' }), {
+    q: 'knee',
+    sort: undefined,
+    asked: true,
+  });
 });
 check('a sort needs a keyword', () => {
   assert.equal(parseDiscussionFilters({ sort: 'relevance' }).sort, undefined);
@@ -66,10 +59,10 @@ check('a sort needs a keyword', () => {
   assert.equal(parseDiscussionFilters({ sort: 'relevance' }).asked, false);
 });
 check('the same criteria always give the same scroll-history key', () => {
-  const one = discussionFilterParams(parseDiscussionFilters({ q: 'knee', tag: [A, B] })).toString();
-  const two = discussionFilterParams(parseDiscussionFilters({ q: ' knee ', tag: [A, B], cursor: '20' })).toString();
+  const one = discussionFilterParams(parseDiscussionFilters({ q: 'knee' })).toString();
+  const two = discussionFilterParams(parseDiscussionFilters({ q: ' knee ', cursor: '20' })).toString();
   assert.equal(one, two);
-  assert.notEqual(one, discussionFilterParams(parseDiscussionFilters({ q: 'knee' })).toString());
+  assert.notEqual(one, discussionFilterParams(parseDiscussionFilters({ q: 'knee', sort: 'newest' })).toString());
 });
 
 if (failures > 0) {

@@ -1,6 +1,6 @@
 # Development
 
-The Askapeer application: a TypeScript monorepo (npm workspaces) — a NestJS API and a Next.js web app, backed by Postgres + Redis. Features land as tracer-bullet slices (see `docs/2026-07-19-tracer-bullet-slice-backlog.md` and GitHub issues); **S0–S5 are in, plus notifications and the Activity tab (S10 — in-app inbox, per-type preferences, own questions and answers), a read-only admin console (S11a) with verification actions, member reporting (S11b — report content or a handle), the moderation queue (S11c — remove content with kudos clawback / warn / dismiss), handle enforcement (S11d — suspend / expel / rename), the audited reveal-identity action (S11e), case discussions (S9 — the de-identified template, the checklist-and-attestation publish gate, and private drafts), and following a discussion (S15 — subscribe to a thread, collapsed notifications when it moves, and the mute that turns them off), **a search panel at the top of Discussions** (keyword, tags, type and sort — see "Search and tag filtering" below; the combined magnifying-glass search is gone), and Andrew's clinical vocabulary Parts 1 and 2 loaded into the taxonomy (S18b — now 1,274 live tags across seven roots, 179 carrying search synonyms), and editing your own contributions (a question, an answer or a published case, until something responds to it and within 24 hours — see "The edit window" below), and My Research rebuilt around a criteria panel (keyword, type of paper, period and sort, with the last set remembered; **no personalisation — clinical interests play no part in what it shows** — see "My Research — the criteria panel" below), and a private list of **saved articles** (`/feed/saved`, saved from the result card itself — see "Saved articles" below), and **spelling correction** on every keyword search (see "Spelling correction" below), and **search abbreviations** — *rehab* finds *rehabilitation*, *ACL* finds *anterior cruciate ligament* (see "Search abbreviations" below), and **two kinds of kudos, Insightful and Useful** (see "Two kinds of kudos" below), and **invitation-only registration for the closed pilot** with an operator tool for the invitation list and the pre-pilot clear-down (see "Closed pilot" below)**.
+The Askapeer application: a TypeScript monorepo (npm workspaces) — a NestJS API and a Next.js web app, backed by Postgres + Redis. Features land as tracer-bullet slices (see `docs/2026-07-19-tracer-bullet-slice-backlog.md` and GitHub issues); **S0–S5 are in, plus notifications and the Activity tab (S10 — in-app inbox, per-type preferences, own questions and answers), a read-only admin console (S11a) with verification actions, member reporting (S11b — report content or a handle), the moderation queue (S11c — remove content with kudos clawback / warn / dismiss), handle enforcement (S11d — suspend / expel / rename), the audited reveal-identity action (S11e), case discussions (S9 — the de-identified template, the checklist-and-attestation publish gate, and private drafts), and following a discussion (S15 — subscribe to a thread, collapsed notifications when it moves, and the mute that turns them off), **a search panel at the top of Discussions** (one keyword box over text, tags and answers — see "Search and tag filtering" below; the combined magnifying-glass search is gone), and Andrew's clinical vocabulary Parts 1 and 2 loaded into the taxonomy (S18b — now 1,274 live tags across seven roots, 179 carrying search synonyms), and editing your own contributions (a question, an answer or a published case, until something responds to it and within 24 hours — see "The edit window" below), and My Research rebuilt around a criteria panel (keyword, type of paper and period, with the last set remembered; **no personalisation — clinical interests play no part in what it shows** — see "My Research — the criteria panel" below), and a private list of **saved articles** (`/feed/saved`, saved from the result card itself — see "Saved articles" below), and **spelling correction** on every keyword search (see "Spelling correction" below), and **search abbreviations** — *rehab* finds *rehabilitation*, *ACL* finds *anterior cruciate ligament* (see "Search abbreviations" below), and **two kinds of kudos, Insightful and Useful** (see "Two kinds of kudos" below), and **invitation-only registration for the closed pilot** with an operator tool for the invitation list and the pre-pilot clear-down (see "Closed pilot" below)**.
 
 **Build approach:** *prove-then-migrate* — develop locally + deploy to Fly.io (London) for the early slices; migrate to AWS `eu-west-2` before real practitioners. See the architecture spec (`docs/superpowers/specs/2026-07-14-askapeer-architecture-design.md`).
 
@@ -501,7 +501,7 @@ the import paused so the numbers are the queries and not contention:
   before applying it anywhere it has not already run**, and `ANALYZE` afterwards: the rewrite
   leaves statistics and the visibility map stale, and the first measurements after it were
   *worse* than before until that was done.
-- ⚠️ **The remaining problem is `Recommended` with no keyword: ~12 s.** It orders the entire
+- (`Recommended` was withdrawn in December 2026, so this no longer arises.) **The remaining problem is `Recommended` with no keyword: ~12 s.** It orders the entire
   corpus by a computed score, so it is a full scan and a sort with no index that can serve it,
   and it gets worse as the backfill grows. It is a rare path — `newest` is the baseline, and a
   keyword cuts the candidate set — but it is not fixed, only improved. The options are a
@@ -765,7 +765,7 @@ clearing returns to `general`.
 
 ## My Research — the criteria panel (Andrew's review item 6, redesigned after testing)
 
-My Research carries a **criteria panel** — keyword, type of paper, period and sort — and shows
+My Research carries a **criteria panel** — keyword, type of paper and period — and shows
 **nothing until something is asked**. Since November 2026 it is the only way to search the
 literature: the magnifying-glass search over both corpora was removed, and Discussions has its
 own panel (see "Search and tag filtering").
@@ -780,8 +780,7 @@ own panel (see "Search and tag filtering").
   My Research displays.** Two members asking the same question now get the same page, and
   `FeedService.list` takes no handle at all.
 - **The taxonomy still earns its keep.** Articles are classified against it on ingest, which is
-  what puts the chips on a card and what the "placeable
-  at all" bonus in the default ordering rewards. Only the *member-relative* half has gone.
+  what puts the chips on a card. Only the *member-relative* half has gone.
 - ⚠️ **Coming back resumes; arriving with nothing prompts.** A bare `/feed` reapplies the
   criteria last used, so leaving for Discussions and returning does not throw away what you
   were reading. Only a member with *no* criteria gets the empty screen, and for them the panel
@@ -797,7 +796,7 @@ own panel (see "Search and tag filtering").
   loaded are not replayed — which is the whole point of resuming.
 - **The summary says "Search", not "Filter".** Filtering is what it did when this screen had a
   feed of its own to narrow, and it has not had one since interests came out. Two labels, because
-  the control does two jobs: **"Search"** with nothing set, **"New Search or Amend"** once
+  the control does two jobs: **"Search"** with nothing set, **"Search: …"** with the criteria once
   something is.
 - ⚠️ **`?f=1` is load-bearing and the API ignores it.** It is how Apply says "this URL is a
   search", so an Apply with every field left empty — meaning *the whole corpus* — is
@@ -981,14 +980,11 @@ Research had become the better way to search the literature anyway. So the combi
 - **`/search` is now only a redirect**, to `/discussions` or, for `?in=papers`, `/feed`, because a
   search was always a URL and members may have one saved. `GET /v1/research-feed/search` and
   its tag filter are gone.
-- ⚠️ **Several tags mean either, not both.** Andrew added a second tag to widen a search and it
-  narrowed instead. Each tag still includes its subtree.
-- **The panel matches My Research with three deliberate differences:** it carries tags (an
-  author chose them here, where a classifier did on papers), it stays shut until asked (this
-  page has a list to show), and nothing is remembered (reapplying an old search on returning
-  would replace the list of what is new). It has no period control, because the forum is young.
-- **The tags load when the panel opens** (`loadTags`). The vocabulary is 272 KB, and this is the
-  page members land on most. A page already showing a search has them from the server.
+- **The two panels match** (December 2026). Both close to "Search: hamstring rehab", and both show
+  `ResultsBar` above the results: the count, and Sort by, which applies at once. Discussions has
+  a keyword and nothing else; the type filter, the tag picker and My Research's "Recommended"
+  order are gone. Two differences stay, on purpose: Discussions starts shut (it has a list to
+  show) and remembers nothing (an old search would hide what is new).
 - ⚠️ **The URL is parsed, not read** (`parseDiscussionFilters`, guarded by
   `npm run verify:discussion-filters -w apps/web`): a value the API refuses is an error page.
   Unlike My Research, a URL whose criteria don't survive is the plain list, not an empty search.
@@ -1003,10 +999,20 @@ Ilium, Ischium, Coccyx, Pubis, Acetabulum) are one area with `search_area` set, 
 searches them all; Disc bulge in the neck and lumbar spine stay separate. An admin adding a
 same-named tag must add a label too: the guard for that is in `0065`, not in the admin screen.
 
-**Tags are half the recall, not a filter bolted on the side.** The corpus says "knee" in 4
-posts while 10 are *tagged* somewhere under the knee; folding tag and category names into
-the match is what closes that gap, and it is where the tag vocabulary earns its keep
-beyond browsing.
+**A discussion is searched as one document (December 2026):** its title, text, tags and answers.
+"Knee rehab" finds a post tagged *Knee* that says "rehab". A tag answers to the headings above it
+too, so "knee" finds *Anterior cruciate ligament*; that replaces what the tag filter's subtree
+did. Results come in order of where the words were found: title, text, tags, answers.
+
+- ⚠️ **Headings lose their structural words** (`HEADING_WORDS`: conditions, muscles, joints and so
+  on), or "conditions" alone would reach 497 of 1,274 tags. A tag's own name keeps them.
+- ⚠️ **A tag has one place in the tree**, so "ankle" does not find *Achilles tendinopathy*, which is
+  under Lower Leg. The fix is a synonym on the tag.
+- ⚠️ **Every published post's document is built for each search.** Fine for thousands of posts; past
+  that, store and index it. Renaming a tag would have to refresh every post beneath it.
+- The API still takes `tag` and `type`, but nothing in the web app sends them, and old links
+  carrying only those land on the plain list. The notes below on tag filters and browse mode
+  describe that remaining API path.
 
 Things worth knowing before changing any of it:
 
@@ -1023,13 +1029,6 @@ Things worth knowing before changing any of it:
   database time. Forcing the cheap half to run first and produce a small set is what makes
   the index count. Category *names* are no longer matched — that cost a second full scan
   and duplicated the category dropdown next to the search box.
-- **The negation re-check runs only when the query negates.** Applying it to everything
-  cost **258ms against 42ms**, because it rebuilds a tsvector per candidate. It can only
-  change the answer when something is excluded, so it is gated on the query containing a
-  `-term`. It exists because negation was otherwise silently ignored:
-  `knee -runner` returned every post tagged "Knee Joint" whose body said "runner", since
-  the tag branch matched a name containing "knee" and not "runner". Only survivors of the
-  first predicate reach the second, so the unindexable one runs on a handful of rows.
 - **Any one of the three controls is a search; `q` is optional.** A category or a tag
   subtree is a perfectly good thing to ask for, and there are no words that express it
   better — requiring the free text meant "everything under Achilles tendinopathy" was
@@ -1080,25 +1079,6 @@ Things worth knowing before changing any of it:
   (`/admin/config/tags`, S13) where synonyms are a field on the tag editor — the screen
   spec is explicit that this is *not* a separate screen. Until S13 lands, seed them by
   migration the same way Andrew's taxonomy itself was seeded; don't block on the admin UI.
-
-**The query stands alone; category and tags live behind "Advanced search".** They are
-*usually* narrowing controls (though either can search on its own — see above), and
-narrowing is not what makes tags valuable here — a tag's name and
-synonyms are folded into the free-text match already, which is what takes "knee" from 4
-hits to 10. Hiding them costs nothing in recall and stops a member scrolling past a picker
-they rarely want to reach the button they always do (form height 395px → 184px collapsed).
-
-It is a native `<details>`, so keyboard support and no-JS behaviour are free and `open` is
-decided on the server. **A search arriving with filters in the URL opens expanded**, with
-the count on the label ("Advanced search (2 filters)") — otherwise a bookmarked or shared
-filtered search looks like a plain box returning suspiciously few results, with nothing on
-screen explaining why.
-
-The search screen is a **GET form**, so a search is a URL: bookmarkable, shareable, and
-working without JavaScript. The tag filter is the composer's `TagPicker`, moved to
-`components/` and reused with `fieldName="tag"` — the same type-ahead and drill-down over
-the same ~600 nodes, so a member who has tagged a post already knows how to narrow a
-search.
 
 ### Spelling correction (both keyword searches)
 

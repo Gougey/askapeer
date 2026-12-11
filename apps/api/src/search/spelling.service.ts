@@ -127,13 +127,17 @@ export class SpellingService {
     return rows.map((r) => ({ word: r.word, ndoc: Number(r.ndoc) }));
   }
 
-  /** Would the forum search find `tsq` in a post or a tag? Same predicates as the search. */
+  /** Would the forum search find `tsq` in a post, an answer or a tag? */
   private inForum(tsq: SQL): SQL {
     return sql`(
           exists (
             select 1 from community.posts p
               join community.handles h on h.id = p.handle_id
              where p.status = 'published' and h.status = 'active' and p.tsv @@ ${tsq}
+          )
+          or exists (
+            select 1 from community.comments c
+             where c.status = 'published' and to_tsvector('english', c.body) @@ ${tsq}
           )
           or exists (
             select 1 from community.tags t

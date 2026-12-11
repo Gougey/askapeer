@@ -2,6 +2,11 @@
 
 **For:** the pilot group and the team · Each release has a version number, shown at the foot of the Profile screen ("Askapeer 0.9.0 · build a3f30f4 · 12 Nov 2026"). If something looks wrong, quoting that line tells us exactly what you are running.
 
+## 0.11.0 — December 2026: simpler search
+
+- **One box on Discussions.** The keyword now searches everything: titles, questions, tags and answers. Search "knee" and you will also find discussions tagged with anything under the knee. The type filter and Add tags have gone.
+- **Discussions and Research match.** Both show how many results were found, with Sort by beside it: Relevance or Newest first. Changing it works straight away. The closed search panel shows what you searched for.
+
 ## 0.10.0 — December 2026: your first feedback
 
 Four changes from the first testers' feedback.
