@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { SaveButton } from '@/app/(app)/feed/saved/SaveButton';
+import { CardDetails } from './CardDetails';
 import type { EvidenceType, FeedArticle } from '@/lib/research-feed';
 
 /**
@@ -55,7 +56,18 @@ export async function ArticleCard({
         boxShadow: 'var(--shadow-card)',
       }}
     >
-      <div className="flex flex-col" style={{ gap: 'var(--space-2)' }}>
+      <CardDetails
+        id={article.id}
+        label={article.title}
+        heading={
+          <Link
+            href={`/feed/${article.id}`}
+            className="min-w-0 after:absolute after:inset-0 after:content-['']"
+          >
+            {article.title}
+          </Link>
+        }
+      >
         {/*
           Saving sits on this row, beside the evidence pill — Adrian's placement, from using the
           saved list: a control *between* two cards cannot say which one it belongs to, and the
@@ -80,15 +92,6 @@ export async function ArticleCard({
             <SaveButton articleId={article.id} initialSaved={article.saved} variant="compact" />
           </span>
         </div>
-
-        <h2 className="font-medium">
-          <Link
-            href={`/feed/${article.id}`}
-            className="after:absolute after:inset-0 after:content-['']"
-          >
-            {article.title}
-          </Link>
-        </h2>
 
         {article.snippet && (
           <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
@@ -142,7 +145,7 @@ export async function ArticleCard({
             .filter(Boolean)
             .join(' · ')}
         </span>
-      </div>
+      </CardDetails>
     </li>
   );
 }

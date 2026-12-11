@@ -1333,6 +1333,13 @@ pip install Pillow && python3 apps/web/scripts/generate-pwa-icons.py
 > the three of us are testing; a short numeric sign-in code is the fix, and is scheduled
 > before phase 2 (see FD-3 in the PRD).
 
+## Pilot feedback, first round (December 2026)
+
+- **List cards open in two stages** (`CardDetails`). `PostCard` and `ArticleCard` show the title; the arrow reveals the rest. The title's link is stretched over the whole card, so ⚠️ any control inside a card needs `relative z-10` or a press opens the page instead. What was opened is kept in `sessionStorage`, so coming back does not move the list under the reader.
+- **Discuss this paper.** `posts.article_id` (migration 0067, nullable, `ON DELETE SET NULL`) links a question to the paper it was started from. The article page links to `/create?article=<id>`, which fills in the title and up to five of the paper's tags. Once a published discussion exists the button becomes "View discussion" and leads to the oldest. ⚠️ Two members composing at once can still make two; the second is not refused, because that would throw away what they wrote. The column has no Drizzle `.references()`: the research schema imports the community one, so it would be circular.
+- **Case checklist: two ticks, not seven.** One for the checklist, one for the attestation. The API is unchanged and the record still holds all six items against their wording.
+- **"T junction"** (migration 0066) is normalised inside `search_tsquery`, like S&C. ⚠️ Postgres drops a lone "t" from the *index* as well as the query, so a paper that writes "T junction" is stored as "junction". The rule therefore also accepts "junction" alongside hamstring or biceps femoris.
+
 ## Versions and releases (from 0.9.0, 12 November 2026)
 
 One version number for the whole app, in the root `package.json`, starting at **0.9.0** for the pilot. It is raised per release, not per commit: a release is a change worth telling the pilot group about. 1.0 is for the end of the pilot or the move to AWS.

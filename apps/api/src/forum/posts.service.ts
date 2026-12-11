@@ -9,6 +9,7 @@ import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { encodeCursor, decodeCursor } from '../common/cursor';
 import { DRIZZLE, type Database } from '../db/db.module';
 import {
+  articles,
   caseAttestations,
   caseDetails,
   categories,
@@ -136,7 +137,12 @@ export type CaseDetail = {
 /** The thread DTO (EPIC-C §13.1). `viewerContext` is bundled so the client can render
  *  every control state in one round-trip rather than N follow-up calls. */
 export type Thread = {
-  post: Omit<PostCard, 'snippet'> & { body: string; status: string };
+  post: Omit<PostCard, 'snippet'> & {
+    body: string;
+    status: string;
+    /** The paper it was started from ("Discuss this paper"), or null. */
+    article: { id: string; title: string } | null;
+  };
   /** Present only for `type = case_discussion` (EPIC-E §2). */
   caseDetail?: CaseDetail;
   comments: ThreadComment[];
@@ -215,12 +221,21 @@ export class PostsService {
       }
     }
 
+    if (dto.articleId) {
+      const [article] = await this.db
+        .select({ id: articles.id })
+        .from(articles)
+        .where(eq(articles.id, dto.articleId));
+      if (!article) throw new BadRequestException('That article is not in the feed.');
+    }
+
     const postId = await this.db.transaction(async (tx) => {
       const [row] = await tx
         .insert(posts)
         .values({
           handleId,
           categoryId,
+          articleId: dto.articleId ?? null,
           type: 'question',
           title: dto.title.trim(),
           body: dto.body.trim(),
@@ -445,6 +460,8 @@ export class PostsService {
         title: posts.title,
         body: posts.body,
         status: posts.status,
+        articleId: articles.id,
+        articleTitle: articles.title,
         createdAt: posts.createdAt,
         editedAt: posts.editedAt,
         categoryId: categories.id,
@@ -465,6 +482,7 @@ export class PostsService {
       .from(posts)
       .innerJoin(handles, eq(posts.handleId, handles.id))
       .innerJoin(categories, eq(posts.categoryId, categories.id))
+      .leftJoin(articles, eq(posts.articleId, articles.id))
       .where(eq(posts.id, postId));
 
     if (!row) throw new NotFoundException('No such post.');
@@ -512,6 +530,10 @@ export class PostsService {
         title: row.title,
         body: row.body,
         status: row.status,
+        article:
+          row.articleId && row.articleTitle
+            ? { id: row.articleId, title: row.articleTitle }
+            : null,
         category: { id: row.categoryId, name: row.categoryName, colour: row.categoryColour },
         tags: tagsByPost.get(row.id) ?? [],
         author: authorBlock(row),

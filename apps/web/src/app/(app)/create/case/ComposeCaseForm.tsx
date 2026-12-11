@@ -71,9 +71,10 @@ function SaveDraftButton() {
  *    so checklist items 3 and 4 are not things a member is trusted to have done. This is
  *    the half that works even when someone ticks without reading.
  * 2. **Attested** — the six-item checklist and the attestation, which cover what only the
- *    author can know (that the prose names nobody, no clinic, no club).
+ *    author can know (that the prose names nobody, no clinic, no club). One tick each since
+ *    December 2026: seven separate ticks was testers' complaint, and the wording is unchanged.
  *
- * The publish button stays disabled until every item and the attestation are confirmed
+ * The publish button stays disabled until the checklist and the attestation are confirmed
  * (style guide §8.12 — never bypassable). That gate is a courtesy: the API re-checks all
  * of it server-side, so bypassing the button achieves nothing.
  */
@@ -111,7 +112,7 @@ export function ComposeCaseForm({
    * them publish altered content on the strength of a confirmation made about something
    * else. The API takes the same view and clears the stored state on every edit.
    */
-  const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const [checklistConfirmed, setChecklistConfirmed] = useState(false);
   const [attested, setAttested] = useState(false);
 
   const detailsComplete =
@@ -120,9 +121,8 @@ export function ComposeCaseForm({
     Number(onsetDays) >= 0 &&
     TEMPLATE_FIELDS.every((f) => fields[f].trim() !== '');
 
-  const confirmedCount = policy.checklist.filter((i) => checked[i.key]).length;
-  const gateOpen = detailsComplete && confirmedCount === policy.checklist.length && attested;
-  const outstanding = policy.checklist.length - confirmedCount + (attested ? 0 : 1);
+  const gateOpen = detailsComplete && checklistConfirmed && attested;
+  const outstanding = (checklistConfirmed ? 0 : 1) + (attested ? 0 : 1);
 
   return (
     <form action={formAction} className="flex flex-col gap-5">
@@ -237,24 +237,29 @@ export function ComposeCaseForm({
         style={{ borderColor: 'var(--color-border-strong)', borderRadius: 'var(--radius)' }}
       >
         <legend className="px-1 text-sm font-medium">{t('checklist.legend')}</legend>
-        {policy.checklist.map((item) => (
-          <label key={item.key} className="flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
-              name="checklist"
-              value={item.key}
-              checked={checked[item.key] ?? false}
-              onChange={(e) =>
-                setChecked((prev) => ({ ...prev, [item.key]: e.target.checked }))
-              }
-              className="mt-1"
-            />
-            <span>{item.label}</span>
-          </label>
-        ))}
+        <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
+          {policy.checklist.map((item) => (
+            <li key={item.key}>{item.label}</li>
+          ))}
+        </ul>
         <p className="text-xs" style={{ color: 'var(--color-muted)' }}>
           {t('checklist.textOnlyNote', { count: policy.checklist.length })}
         </p>
+        <label className="flex items-start gap-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            checked={checklistConfirmed}
+            onChange={(e) => setChecklistConfirmed(e.target.checked)}
+            className="mt-1"
+          />
+          <span>{t('checklist.confirm')}</span>
+        </label>
+        {/* One tick for the member, still one confirmation per item in the record: the API
+            stores each against the wording it was made about. */}
+        {checklistConfirmed &&
+          policy.checklist.map((item) => (
+            <input key={item.key} type="hidden" name="checklist" value={item.key} />
+          ))}
       </fieldset>
 
       {/* The attestation. Bound to the member's verified identity, not their handle —

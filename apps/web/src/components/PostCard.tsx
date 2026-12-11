@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import type { AuthorBlock, PostCard as PostCardDto, TagRef } from '@/lib/forum';
 import { tagText } from '@/lib/tag-text';
+import { CardDetails } from './CardDetails';
 import { PostedAt } from './PostedAt';
 import { CaseCross, Stat } from './StatIcons';
 
@@ -74,7 +75,7 @@ export async function PostCard({ post }: { post: PostCardDto }) {
   const isCase = post.type === 'case_discussion';
   return (
     <li
-      className="border"
+      className="relative border"
       style={{
         background: 'var(--color-surface)',
         // A clinical case is marked by the teal border *and* the cross before its title — the
@@ -85,11 +86,22 @@ export async function PostCard({ post }: { post: PostCardDto }) {
         boxShadow: 'var(--shadow-card)',
       }}
     >
-      <Link href={`/discussions/${post.id}`} className="flex flex-col" style={{ gap: 'var(--space-2)' }}>
-        <h2 className="flex items-start gap-2 font-medium">
-          {isCase && <CaseCross label={t('clinicalCase')} />}
-          <span>{post.title}</span>
-        </h2>
+      {/* The title's link is stretched over the card, as in ArticleCard, which explains it. */}
+      <CardDetails
+        id={post.id}
+        label={post.title}
+        heading={
+          <>
+            {isCase && <CaseCross label={t('clinicalCase')} />}
+            <Link
+              href={`/discussions/${post.id}`}
+              className="min-w-0 after:absolute after:inset-0 after:content-['']"
+            >
+              {post.title}
+            </Link>
+          </>
+        }
+      >
         <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
           {post.snippet}
         </p>
@@ -113,7 +125,7 @@ export async function PostCard({ post }: { post: PostCardDto }) {
             <PostStats post={post} />
           </span>
         </span>
-      </Link>
+      </CardDetails>
     </li>
   );
 }

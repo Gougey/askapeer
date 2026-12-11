@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SaveButton } from '../saved/SaveButton';
 import { getFormatter, getTranslations } from 'next-intl/server';
@@ -158,6 +159,19 @@ export default async function ArticlePage({
             </a>
           )}
         </div>
+
+        {/* One discussion per paper: once someone has started it, everyone is sent there. */}
+        <Link
+          href={
+            article.discussionId
+              ? `/discussions/${article.discussionId}`
+              : `/create?article=${article.id}`
+          }
+          className="w-full px-3 py-3 text-center text-sm font-bold text-white"
+          style={{ background: 'var(--color-accent)', borderRadius: 'var(--radius-pill)' }}
+        >
+          {t(article.discussionId ? 'viewDiscussion' : 'discussPaper')}
+        </Link>
 
         {article.doi && (
           <p className="text-xs" style={{ color: 'var(--color-faint)' }}>

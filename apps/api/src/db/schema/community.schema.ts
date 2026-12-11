@@ -254,6 +254,12 @@ export const posts = community.table(
     title: text('title').notNull(),
     body: text('body').notNull(),
     status: postStatus('status').notNull().default('published'),
+    /**
+     * The paper this question was started from ("Discuss this paper"), if any. No
+     * `.references()`: the research schema imports this one, so naming it would be circular.
+     * The foreign key is in migration 0067 (`ON DELETE SET NULL`).
+     */
+    articleId: uuid('article_id'),
     // Weighted per EPIC-C §4: a title hit outranks a passing mention in the body. Tags
     // and comments join the query at search time (S7) rather than being denormalised
     // into this column, which would need reindexing every time a tag was renamed.
@@ -271,6 +277,7 @@ export const posts = community.table(
     index('posts_created_idx').on(t.createdAt, t.id),
     index('posts_category_idx').on(t.categoryId, t.createdAt),
     index('posts_handle_idx').on(t.handleId, t.createdAt),
+    index('posts_article_idx').on(t.articleId, t.createdAt).where(sql`${t.articleId} is not null`),
   ],
 );
 

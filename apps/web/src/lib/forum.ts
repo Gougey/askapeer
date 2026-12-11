@@ -60,7 +60,12 @@ export type ThreadComment = {
 };
 
 export type Thread = {
-  post: Omit<PostCard, 'snippet'> & { body: string; status: string };
+  post: Omit<PostCard, 'snippet'> & {
+    body: string;
+    status: string;
+    /** The paper it was started from ("Discuss this paper"), or null. */
+    article: { id: string; title: string } | null;
+  };
   /** Present only for `type = case_discussion` (EPIC-E §2). The structured template is
    *  what screen C4 renders for a case; `post.body` is a flattened copy for the search
    *  index and is never shown. */
