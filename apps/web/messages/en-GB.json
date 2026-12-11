@@ -192,6 +192,8 @@
   },
   "discussions": {
     "aboutPaper": "About this paper",
+    "viewPaper": "View paper",
+    "paperWillLink": "Your question will include a link to this paper.",
     "heading": "Discussions",
     "intro": "Search for discussions on topics you want to explore.",
     "empty": "No questions yet. Be the first to ask one.",

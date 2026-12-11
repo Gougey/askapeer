@@ -26,10 +26,19 @@ export function PaperLink({
       </span>
       <span
         className="font-medium"
-        style={{ color: linked ? 'var(--color-accent)' : 'var(--color-fg)' }}
+        style={{ color: 'var(--color-fg)' }}
       >
         {article.title}
       </span>
+      {linked ? (
+        <span className="font-medium underline" style={{ color: 'var(--color-accent)' }}>
+          {t('viewPaper')}
+        </span>
+      ) : (
+        <span className="text-xs" style={{ color: 'var(--color-muted)' }}>
+          {t('paperWillLink')}
+        </span>
+      )}
     </>
   );
   return linked ? (
