@@ -145,6 +145,7 @@
     "title": "Question",
     "titlePlaceholder": "e.g. Return-to-run criteria after hamstring strain?",
     "body": "Details",
+    "bodyPlaceholderPaper": "What would you like to ask or discuss about this paper? No patient-identifying details.",
     "bodyPlaceholder": "Give enough context for a peer to answer well — presentation, what you have tried, what you are weighing up. No patient-identifying details.",
     "tags": "Tags",
     "tagsHint": "Choose up to {max} — they are how other members find your question.",
@@ -185,7 +186,12 @@
       "case": "Case discussion"
     }
   },
+  "cards": {
+    "showDetails": "Show details: {title}",
+    "hideDetails": "Hide details: {title}"
+  },
   "discussions": {
+    "aboutPaper": "About this paper",
     "heading": "Discussions",
     "intro": "Search for discussions on topics you want to explore.",
     "empty": "No questions yet. Be the first to ask one.",
@@ -445,6 +451,7 @@
     },
     "checklist": {
       "legend": "Before this can be published",
+      "confirm": "I confirm all of the above",
       "textOnlyNote": "{count} items, not the eight in the policy — the two about photographs do not apply while cases are text-only."
     },
     "attestation": {
@@ -485,7 +492,7 @@
     },
     "meta": "{age} · {onset} since onset",
     "checklistDone": "Checklist complete",
-    "checklistRemaining": "{remaining} of {total} still to confirm"
+    "checklistRemaining": "Checklist still to confirm"
   },
   "caseThread": {
     "fields": {
@@ -508,6 +515,8 @@
     "abstract": "Abstract",
     "noAbstract": "No abstract was published with this article.",
     "readFull": "Read full article",
+    "discussPaper": "Discuss this paper",
+    "viewDiscussion": "View discussion",
     "openAccess": "Open access",
     "doi": "DOI: {doi}",
     "evidence": {

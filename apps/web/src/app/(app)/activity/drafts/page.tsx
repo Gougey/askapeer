@@ -75,10 +75,7 @@ export default async function DraftsPage() {
                 <span className="text-xs" style={{ color: 'var(--color-muted)' }}>
                   {draft.checklistRemaining === 0
                     ? t('checklistDone')
-                    : t('checklistRemaining', {
-                        remaining: draft.checklistRemaining,
-                        total: draft.checklistTotal,
-                      })}
+                    : t('checklistRemaining')}
                   {' · '}
                   {format.relativeTime(new Date(draft.editedAt ?? draft.createdAt))}
                 </span>

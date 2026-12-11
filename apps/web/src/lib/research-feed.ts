@@ -36,6 +36,8 @@ export type ArticleDetail = FeedArticle & {
   abstract: string | null;
   abstractSections: AbstractSection[];
   doi: string | null;
+  /** The discussion already started from this paper, if any. */
+  discussionId: string | null;
 };
 
 /** The three orderings the filter panel offers. Relevance needs a keyword. */

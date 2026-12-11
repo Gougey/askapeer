@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { fetchThread, type ThreadComment } from '@/lib/forum';
 import { fetchCasePolicy, formatOnset } from '@/lib/cases';
 import { requireAccessToken } from '@/lib/session';
+import { PaperLink } from '@/components/PaperLink';
 import { PostedAt } from '@/components/PostedAt';
 import { AuthorLine, TagList } from '@/components/PostCard';
 import { CaseCross } from '@/components/StatIcons';
@@ -99,6 +100,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ postId:
             <p className="whitespace-pre-wrap text-sm">{post.body}</p>
           </EditableQuestionBody>
         )}
+        {post.article && <PaperLink article={post.article} />}
         <TagList tags={post.tags} />
         {/*
           The question has Follow only. Insightful and Useful are awarded to answers, not

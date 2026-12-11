@@ -32,6 +32,8 @@ export type ArticleDetail = FeedArticle & {
   abstract: string | null;
   abstractSections: AbstractSection[];
   doi: string | null;
+  /** The discussion already started from this paper, if there is one ("Discuss this paper"). */
+  discussionId: string | null;
 };
 
 /**
@@ -387,11 +389,16 @@ export class FeedService {
   /** Screen B2. The abstract is the point — see the design note on why we do not frame. */
   async detail(articleId: string): Promise<ArticleDetail> {
     const { rows } = await this.db.execute<
-      FeedRow & { doi: string | null; abstract_sections: AbstractSection[] }
+      FeedRow & { doi: string | null; abstract_sections: AbstractSection[]; discussion_id: string | null }
     >(sql`
       ${this.tagRegion}
       select a.id, a.title, a.abstract, a.abstract_sections, a.journal, a.published_date,
              a.evidence_type, a.open_access, a.url, a.doi,
+             -- The oldest still standing, so every reader is sent to the same one. A removed
+             -- discussion does not count, and the paper can then be discussed afresh.
+             (select p.id from community.posts p
+               where p.article_id = a.id and p.status = 'published'
+               order by p.created_at, p.id limit 1) as discussion_id,
              (select coalesce(json_agg(json_build_object('id', m.id, 'name', m.name,
                                                         'region', m.region)
                                        order by m.confidence desc, m.name), '[]')
@@ -424,6 +431,7 @@ export class FeedService {
             ? [{ heading: null, body: row.abstract }]
             : [],
       doi: row.doi,
+      discussionId: row.discussion_id,
     };
   }
 }

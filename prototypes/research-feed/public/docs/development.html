@@ -1970,6 +1970,35 @@ refresh cookie makes this survivable while the three of us are testing;
 a short numeric sign-in code is the fix, and is scheduled before phase 2
 (see FD-3 in the PRD).</p>
 </blockquote>
+<h2 id="pilot-feedback-first-round-december-2026">Pilot feedback, first
+round (December 2026)</h2>
+<ul>
+<li><strong>List cards open in two stages</strong>
+(<code>CardDetails</code>). <code>PostCard</code> and
+<code>ArticleCard</code> show the title; the arrow reveals the rest. The
+title’s link is stretched over the whole card, so ⚠️ any control inside
+a card needs <code>relative z-10</code> or a press opens the page
+instead. What was opened is kept in <code>sessionStorage</code>, so
+coming back does not move the list under the reader.</li>
+<li><strong>Discuss this paper.</strong> <code>posts.article_id</code>
+(migration 0067, nullable, <code>ON DELETE SET NULL</code>) links a
+question to the paper it was started from. The article page links to
+<code>/create?article=&lt;id&gt;</code>, which fills in the title and up
+to five of the paper’s tags. Once a published discussion exists the
+button becomes “View discussion” and leads to the oldest. ⚠️ Two members
+composing at once can still make two; the second is not refused, because
+that would throw away what they wrote. The column has no Drizzle
+<code>.references()</code>: the research schema imports the community
+one, so it would be circular.</li>
+<li><strong>Case checklist: two ticks, not seven.</strong> One for the
+checklist, one for the attestation. The API is unchanged and the record
+still holds all six items against their wording.</li>
+<li><strong>“T junction”</strong> (migration 0066) is normalised inside
+<code>search_tsquery</code>, like S&amp;C. ⚠️ Postgres drops a lone “t”
+from the <em>index</em> as well as the query, so a paper that writes “T
+junction” is stored as “junction”. The rule therefore also accepts
+“junction” alongside hamstring or biceps femoris.</li>
+</ul>
 <h2 id="versions-and-releases-from-0.9.0-12-november-2026">Versions and
 releases (from 0.9.0, 12 November 2026)</h2>
 <p>One version number for the whole app, in the root

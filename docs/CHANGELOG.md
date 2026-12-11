@@ -2,6 +2,15 @@
 
 **For:** the pilot group and the team · Each release has a version number, shown at the foot of the Profile screen ("Askapeer 0.9.0 · build a3f30f4 · 12 Nov 2026"). If something looks wrong, quoting that line tells us exactly what you are running.
 
+## 0.10.0 — December 2026: your first feedback
+
+Four changes from the first testers' feedback.
+
+- **Shorter lists.** Discussions and Research now show just the title, so more fit on your screen. Tap the arrow to see the rest, or tap the panel to open it.
+- **Discuss this paper.** Every paper has a button that starts a discussion about it, with the title and tags filled in for you. If someone has already started one, the button takes you to it.
+- **Fewer ticks on a case discussion.** One for the de-identification checklist and one for the attestation, in place of seven. The wording is unchanged.
+- **"T junction" searches properly.** Typed with a space, as one word or with a hyphen, it now finds the hamstring papers.
+
 ## 0.9.1 — 8 December 2026: signing in from a work email
 
 - **Sign-in codes now work from work email accounts.** Some work email systems, Microsoft 365 among them, open every link in an incoming email to check it is safe. Opening our sign-in link used to sign in straight away, so the check used up the link and the six-digit code that came with it. If you then typed the code, you were told it was not valid. The link now opens a page with a **Sign in to Askapeer** button, and nothing is used up until you press it. The code works as before.

@@ -58,6 +58,11 @@ export class CreatePostDto {
   @ArrayUnique()
   @ArrayMaxSize(MAX_TAGS_PER_POST)
   tagIds?: string[];
+
+  /** The paper this question discusses, when it was started from one. */
+  @IsOptional()
+  @IsUUID('all')
+  articleId?: string;
 }
 
 export class CreateCommentDto {

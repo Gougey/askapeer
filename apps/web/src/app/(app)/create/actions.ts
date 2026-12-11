@@ -25,6 +25,7 @@ export async function createPostAction(
   const title = String(formData.get('title') ?? '').trim();
   const body = String(formData.get('body') ?? '').trim();
   const tagIds = formData.getAll('tagIds').map(String);
+  const articleId = String(formData.get('articleId') ?? '') || undefined;
 
   // Checked here as well as in the browser: the client-side disable is a convenience,
   // and a form can always be submitted without it.
@@ -37,7 +38,7 @@ export async function createPostAction(
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       // No `categoryId`: the API resolves the question category itself, so there is one
       // place that decides where a question is filed rather than one per client.
-      body: JSON.stringify({ title, body, tagIds }),
+      body: JSON.stringify({ title, body, tagIds, articleId }),
       cache: 'no-store',
     });
   } catch {
