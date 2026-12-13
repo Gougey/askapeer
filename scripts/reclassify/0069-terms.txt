@@ -1,0 +1,208 @@
+# Terms for 'node dist/cli/pilot.js reclassify-matching' after migration 0069, one per line.
+# Every paper whose tags 0069 changes mentions at least one (proved on all 21,844 local papers).
+accessory navicular
+Accessory navicular syndrome
+Adolescent idiopathic scoliosis
+adolescent scoliosis
+Aneurysmal bone cyst
+angular deformity
+Angular limb deformity
+anterior inferior iliac spine apophysitis
+anterior inferior iliac spine avulsion
+anterior superior iliac spine apophysitis
+anterior superior iliac spine avulsion
+apophyseal avulsion fracture
+avascular necrosis of the femoral head
+Bipartite patella
+blount disease
+Blount's disease
+bone infarct
+Bone infarction
+bony bar
+bow legged
+bow legs
+bow-legged
+bowlegs
+calcaneal apophyseal injury
+calcaneal apophysitis
+calcaneonavicular coalition
+Chronic non bacterial osteomyelitis (CNO)
+Chronic non-bacterial osteomyelitis (CNO)
+chronic nonbacterial osteomyelitis
+Chronic recurrent multifocal osteomyelitis (CRMO)
+Developmental coordination disorder
+diaphyseal aclasis
+Discoid lateral meniscus
+discoid meniscus
+dyspraxia
+Ehlers Danlos syndrome
+Ehlers-Danlos syndrome
+External tibial torsion
+femoral antetorsion
+Femoral anteversion
+femoral head avascular necrosis
+Femoral head osteonecrosis
+femoral neck stress injury
+Femoral retroversion
+fibrous cortical defect
+fifth metatarsal apophysitis
+flatfoot
+flexible flatfoot
+Genu recurvatum
+Genu valgum
+Genu varum
+greater trochanter apophysitis
+Greater trochanteric apophysitis
+Growth plate arrest
+growth plate fracture
+growth plate stress injury
+growth plate widening
+hEDS
+hereditary multiple exostoses
+Hip effusion
+hip joint effusion
+hypermobile EDS
+Hypermobile Ehlers Danlos syndrome
+Hypermobile Ehlers-Danlos syndrome
+idiopathic scoliosis
+iliac crest apophysitis
+iliac crest avulsion
+Iliac crest avulsion fracture
+infantile idiopathic scoliosis
+inferior pole patellar apophysitis
+Internal tibial torsion
+irritable hip
+Iselin disease
+iselin's disease
+JIA
+juvenile bone infarction
+juvenile dermatomyositis
+juvenile hallux rigidus
+juvenile hallux valgus
+juvenile idiopathic scoliosis
+juvenile onset spondyloarthritis
+juvenile osteochondritis dissecans
+juvenile patellofemoral instability
+juvenile psoriatic arthritis
+juvenile spondyloarthritis
+juvenile-onset spondyloarthritis
+knock knee
+knock knees
+knock-knee
+kohler disease
+kohler's disease
+Köhler disease
+köhler's disease
+lateral condyle fracture
+Lateral condyle fracture of the humerus
+lateral humeral condyle fracture
+leg length discrepancy
+leg length inequality
+legg calve perthes
+legg calvé perthes
+legg-calve-perthes
+legg-calvé-perthes
+Lesser trochanter apophysitis
+lesser trochanter avulsion
+lesser trochanteric apophysitis
+Limb length discrepancy
+limb length inequality
+medial epicondyle avulsion
+Medial epicondyle avulsion fracture
+medial epicondyle fracture
+Multiple hereditary exostoses
+multiple osteochondromas
+Muscle contracture
+Non ossifying fibroma
+Non-ossifying fibroma
+nonossifying fibroma
+Nursemaid's elbow
+oligoarticular JIA
+os naviculare
+osgood schlatter
+Osgood Schlatter disease
+osgood-schlatter
+Osgood-Schlatter disease
+Osteochondroma
+osteochondromas
+Osteomyelitis
+osteonecrosis of the femoral head
+paediatric ACL avulsion
+paediatric elbow dislocation
+paediatric hip effusion
+paediatric hypermobile Ehlers Danlos syndrome
+paediatric hypermobile Ehlers-Danlos syndrome
+paediatric muscle contracture
+paediatric osteomyelitis
+paediatric radial head fracture
+patellar sleeve avulsion
+Patellar sleeve fracture
+patellofemoral instability
+pediatric ACL avulsion
+pediatric hip effusion
+pediatric muscle contracture
+pediatric osteomyelitis
+pediatric radial head fracture
+Pedicle stress fracture
+pedicle stress reaction
+Pedicle stress response
+Pelvic apophyseal avulsion fracture
+pelvic avulsion fracture
+perthes disease
+Perthes' disease
+pes planus
+physeal arrest
+Physeal bar
+physeal bar formation
+physeal bridge
+physeal fracture
+Physeal stress injury
+physeal stress reaction
+Physeal widening
+polyarticular JIA
+premature growth plate closure
+Premature physeal closure
+Pubic apophysitis
+pulled elbow
+Radial head fracture
+radial head subluxation
+rigid flatfoot
+rotational deformity
+Rotational limb deformity
+salter harris
+Salter Harris (growth plate) fracture
+salter harris fracture
+Salter-Harris (growth plate) fracture
+salter-harris fracture
+SCFE
+Scheuermann kyphosis
+Scheuermann's kyphosis
+simple bone cyst
+sinding larsen johansson
+Sinding Larsen Johansson syndrome
+sinding-larsen-johansson
+Sinding-Larsen-Johansson syndrome
+slipped capital femoral epiphysis
+Slipped upper femoral epiphysis (SUFE)
+Subchondral plate fracture
+supracondylar fracture
+supracondylar humeral fracture
+Supracondylar humerus fracture
+systemic JIA
+systemic onset JIA
+systemic-onset JIA
+talocalcaneal coalition
+Tarsal coalition
+tibia vara
+tibial eminence avulsion
+tibial eminence fracture
+Tibial spine avulsion fracture
+tibial spine fracture
+tibial tubercle apophysitis
+Tibial tubercle avulsion fracture
+tibial tuberosity apophysitis
+tibial tuberosity avulsion
+torsional deformity
+transient synovitis
+Transient synovitis of the hip
+Unicameral bone cyst
