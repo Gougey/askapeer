@@ -4,6 +4,7 @@ import type { Redis } from 'ioredis';
 import { REDIS } from '../redis/redis.module';
 import { IngestionService } from './ingestion.service';
 import { BackfillService } from './backfill.service';
+import { SavedSearchesService } from './saved-searches.service';
 import {
   BACKFILL_JOB,
   BACKFILL_SWEEP_EVERY_MS,
@@ -13,6 +14,8 @@ import {
   INGEST_EVERY_MS,
   INGEST_JOB,
   RECLASSIFY_JOB,
+  SAVED_SEARCH_ALERTS_JOB,
+  SAVED_SEARCH_ALERTS_PATTERN,
 } from './ingestion.queue';
 
 /**
@@ -30,6 +33,7 @@ export class IngestionWorker implements OnModuleInit, OnModuleDestroy {
     @Inject(INGESTION_QUEUE) private readonly queue: Queue,
     private readonly ingestion: IngestionService,
     private readonly backfill: BackfillService,
+    private readonly savedSearches: SavedSearchesService,
   ) {}
 
   /**
@@ -86,6 +90,8 @@ export class IngestionWorker implements OnModuleInit, OnModuleDestroy {
       async (job) =>
         job.name === BACKFILL_JOB
           ? this.runBackfillSlice()
+          : job.name === SAVED_SEARCH_ALERTS_JOB
+          ? this.savedSearches.runWeekly()
           : job.name === BACKFILL_SWEEP_JOB
           ? this.sweepBackfill()
           : job.name === RECLASSIFY_JOB
@@ -129,6 +135,16 @@ export class IngestionWorker implements OnModuleInit, OnModuleDestroy {
         repeat: { every: BACKFILL_SWEEP_EVERY_MS },
         jobId: 'research-backfill-sweep',
         removeOnComplete: true,
+      },
+    );
+
+    // The weekly saved-search alerts, Monday morning UK time. Same keying, same reason.
+    await this.queue.add(
+      SAVED_SEARCH_ALERTS_JOB,
+      {},
+      {
+        repeat: { pattern: SAVED_SEARCH_ALERTS_PATTERN, tz: 'Europe/London' },
+        jobId: 'research-saved-search-alerts',
       },
     );
   }

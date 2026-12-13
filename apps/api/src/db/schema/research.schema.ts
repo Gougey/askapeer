@@ -289,3 +289,25 @@ export const savedArticles = research.table(
     index('saved_articles_mine_idx').on(t.handleId, t.createdAt.desc()),
   ],
 );
+
+/**
+ * A member's saved Research search, for the weekly alert of new papers that match it
+ * (migration 0070). The keyword is stored normalised (lowercase, single spaces) so the
+ * unique index treats "Rotator  Cuff" and "rotator cuff" as one search. At most five per
+ * member, enforced in `SavedSearchesService`. Private to the member, like `saved_articles`.
+ */
+export const savedSearches = research.table(
+  'saved_searches',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    handleId: uuid('handle_id')
+      .notNull()
+      .references(() => handles.id, { onDelete: 'cascade' }),
+    query: text('query').notNull().default(''),
+    evidence: articleEvidenceType('evidence'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Where the next alert starts counting from. */
+    lastAlertedAt: timestamp('last_alerted_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('saved_searches_handle_idx').on(t.handleId)],
+);

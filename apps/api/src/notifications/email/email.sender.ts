@@ -46,6 +46,13 @@ export class EmailSender {
     await this.deliver(to, templates.reply(this.ctx, actorHandleName, postTitle, postId));
   }
 
+  async savedSearchDigest(
+    to: string,
+    payload: Parameters<typeof templates.savedSearchDigest>[1],
+  ): Promise<void> {
+    await this.deliver(to, templates.savedSearchDigest(this.ctx, payload));
+  }
+
   async threadActivity(to: string, postTitle: string, postId: string, count: number): Promise<void> {
     await this.deliver(to, templates.threadActivity(this.ctx, postTitle, postId, count));
   }

@@ -182,6 +182,44 @@ export class FeedService {
   }
 
   /**
+   * Papers that match a saved search and arrived between two moments — the weekly alert
+   * (`SavedSearchesService.runWeekly`). The same narrowing as the screen, so an alert and the
+   * search it came from can never disagree about what matches.
+   *
+   * ⚠️ **"New" is when the paper reached Askapeer**, so a paper that took a fortnight to be
+   * indexed still counts. But the historical backfill also adds papers, from as far back as
+   * 2001, so arrival alone would fill an alert with old literature: a paper must also have
+   * been published in the year before the alert.
+   *
+   * The papers named are the strongest by evidence quality, then the newest.
+   */
+  async newMatches(
+    filters: Pick<FeedFilters, 'query' | 'evidence'>,
+    since: Date,
+    until: Date,
+    limit: number,
+  ): Promise<{ count: number; papers: { id: string; title: string }[] }> {
+    const recent = sql`
+      and a.created_at > ${since} and a.created_at <= ${until}
+      and a.published_date >= ${until}::timestamptz - interval '1 year'`;
+    const { rows: counted } = await this.db.execute<{ n: string }>(sql`
+      select count(*) as n from research.articles a
+       where a.retracted_at is null ${recent}
+       ${this.narrowing(filters)}
+    `);
+    const count = Number(counted[0]?.n ?? 0);
+    if (count === 0) return { count, papers: [] };
+    const { rows } = await this.db.execute<{ id: string; title: string }>(sql`
+      select a.id, a.title from research.articles a
+       where a.retracted_at is null ${recent}
+       ${this.narrowing(filters)}
+       order by a.intrinsic_score desc, a.published_date desc nulls last, a.id
+       limit ${limit}
+    `);
+    return { count, papers: rows.map((r) => ({ id: r.id, title: r.title })) };
+  }
+
+  /**
    * The panel's narrowing clauses, shared by the ranked page and its count so the two can never
    * disagree about what matched. Each is absent unless asked for.
    */

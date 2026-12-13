@@ -1,5 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { fetchNotificationPreferences } from '@/lib/notifications';
+import { fetchSavedSearches } from '@/lib/research-feed';
+import { SavedSearches } from './SavedSearches';
 import { pushSubscribed } from '@/lib/push-cookie';
 import { requireAccessToken } from '@/lib/session';
 import { PreferenceRow } from './PreferenceRow';
@@ -8,17 +10,18 @@ import { PushDevice } from './PushDevice';
 /**
  * F4 — notification preferences: type × channel (EPIC-G §6.1, §8).
  *
- * Only the types that can actually arrive are listed. `mention` and the weekly digest
- * exist in the data model but wait on EPIC-C's parser and `community.follows`; a toggle
- * for a notification that cannot be sent is worse than no toggle, so the API doesn't
- * offer them and neither does this.
+ * Only the types that can actually arrive are listed. `mention` exists in the data model but
+ * waits on EPIC-C's parser; a toggle for a notification that cannot be sent is worse than no
+ * toggle, so the API doesn't offer it and neither does this. The weekly digest is the
+ * saved-search alert (December 2026), and its searches are listed under the switches.
  */
 export default async function NotificationSettingsPage() {
   const token = await requireAccessToken();
-  const [t, { preferences, pushKey }, subscribed] = await Promise.all([
+  const [t, { preferences, pushKey }, subscribed, saved] = await Promise.all([
     getTranslations('settings.notifications'),
     fetchNotificationPreferences(token),
     pushSubscribed(token),
+    fetchSavedSearches(token),
   ]);
   const pushAvailable = Boolean(pushKey);
 
@@ -91,6 +94,20 @@ export default async function NotificationSettingsPage() {
           </tbody>
         </table>
       </div>
+
+      <section
+        id="alerts"
+        className="border"
+        style={{
+          background: 'var(--color-surface)',
+          borderColor: 'var(--color-border)',
+          borderRadius: 'var(--radius)',
+          padding: 'var(--space-4)',
+          boxShadow: 'var(--shadow-card)',
+        }}
+      >
+        <SavedSearches searches={saved.searches} max={saved.max} />
+      </section>
 
       <ul className="flex flex-col" style={{ gap: 'var(--space-2)' }}>
         {/* Each note explains a control that is deliberately not operable, so the screen

@@ -13,6 +13,7 @@ import {
   type FeedFilters,
 } from '@/lib/research-feed';
 import { requireAccessToken } from '@/lib/session';
+import { AlertToggle } from './alerts/AlertToggle';
 import { FilterPanel } from './FilterPanel';
 import { loadMoreArticles } from './load-more';
 
@@ -167,6 +168,18 @@ export default async function FeedPage({
               canRank={Boolean(filters.q)}
               path="/feed"
               params={feedFilterParams({ ...filters, applied: true }).toString()}
+              action={
+                /* Weekly alerts for this search. Only a keyword or a type makes a search worth
+                   following; keyed by both, so changing them resets the switch's own state. */
+                filters.q || filters.evidence ? (
+                  <AlertToggle
+                    key={`${filters.q ?? ''}|${filters.evidence ?? ''}`}
+                    q={filters.q}
+                    evidence={filters.evidence}
+                    initialAlertId={page.alertId ?? null}
+                  />
+                ) : undefined
+              }
             />
           )}
           <InfiniteList

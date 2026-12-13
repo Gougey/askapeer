@@ -21,6 +21,7 @@ import {
   type LiveNotificationType,
   type NotificationPayload,
   type ReplyPayload,
+  type SavedSearchDigestPayload,
   type ThreadActivityPayload,
   toSnippet,
 } from './notification-payloads';
@@ -66,6 +67,8 @@ const CHANNEL_DEFAULTS: Record<LiveNotificationType, Channels> = {
   thread_activity: { inApp: true, email: true, push: true },
   kudos_received: { inApp: true, email: true, push: false },
   verification_status_change: { inApp: true, email: true, push: false },
+  // Weekly at most, so push costs little; it still reaches only a phone switched on.
+  weekly_digest: { inApp: true, email: true, push: true },
 };
 
 @Injectable()
@@ -313,6 +316,18 @@ export class NotificationsService {
     dedupeKey: string,
   ): Promise<void> {
     await this.record(handleId, 'verification_status_change', payload, dedupeKey);
+  }
+
+  /**
+   * The weekly alert for a member's saved searches, built by `SavedSearchesService.runWeekly`.
+   * Keyed by the week, so a retried job cannot send it twice.
+   */
+  async handleSavedSearchDigest(
+    handleId: string,
+    payload: SavedSearchDigestPayload,
+    week: string,
+  ): Promise<void> {
+    await this.record(handleId, 'weekly_digest', payload, `digest:${week}`);
   }
 
   /**
@@ -594,6 +609,10 @@ export class NotificationsService {
         actionId: p.actionId,
         status: p.status,
       });
+      return;
+    }
+    if (type === 'weekly_digest') {
+      await this.email.savedSearchDigest(row.email, payload as SavedSearchDigestPayload);
       return;
     }
     this.log.warn(`No email template for notification type ${type}`);

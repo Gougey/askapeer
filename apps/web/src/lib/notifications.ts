@@ -78,6 +78,17 @@ export type ThreadActivityPayload = {
   lastCommentId: string;
 };
 
+/** The weekly alert of new papers for the member's saved Research searches (December 2026). */
+export type SavedSearchDigestPayload = {
+  total: number;
+  searches: {
+    query: string;
+    evidence: string | null;
+    count: number;
+    papers: { id: string; title: string }[];
+  }[];
+};
+
 export type Notification =
   | { id: string; type: 'reply'; payload: ReplyPayload; readAt: string | null; createdAt: string }
   | {
@@ -98,6 +109,13 @@ export type Notification =
       id: string;
       type: 'verification_status_change';
       payload: AccountNoticePayload;
+      readAt: string | null;
+      createdAt: string;
+    }
+  | {
+      id: string;
+      type: 'weekly_digest';
+      payload: SavedSearchDigestPayload;
       readAt: string | null;
       createdAt: string;
     };
@@ -121,7 +139,7 @@ export type MyCommentCard = {
 
 /** One row of the F4 matrix (EPIC-G §8). */
 export type NotificationPreference = {
-  type: 'reply' | 'thread_activity' | 'kudos_received' | 'verification_status_change';
+  type: 'reply' | 'thread_activity' | 'kudos_received' | 'verification_status_change' | 'weekly_digest';
   inApp: boolean;
   email: boolean;
   push: boolean;

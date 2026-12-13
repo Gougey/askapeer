@@ -2,6 +2,13 @@
 
 **For:** the pilot group and the team · Each release has a version number, shown at the foot of the Profile screen ("Askapeer 0.9.0 · build a3f30f4 · 12 Nov 2026"). If something looks wrong, quoting that line tells us exactly what you are running.
 
+## 0.12.0 — December 2026: alerts for new papers
+
+- **Get alerts on a Research search.** After searching, tap **Get alerts** on the results line. Every Monday morning you'll be told about papers added to AskaPeer that week that match it, by email and in Activity, and on your phone if push is on. Tap **Alerts on** to stop; Undo is offered for a few seconds.
+- **Up to 5 saved searches.** A search is its keyword and type of paper; changing the sort or the period doesn't make it a different search. See and remove them in **Settings › Notifications**.
+- **Only recent papers.** An alert lists papers published in the past year, so older papers being added to the library don't fill it. Each search shows its five strongest new papers by evidence, then how many more there are.
+- **Weeks with nothing new send nothing.**
+
 ## 0.11.1 — December 2026: tags for children and adolescents
 
 - **59 new tags** from Andy's list of paediatric and adolescent conditions, each under its body region: Osgood-Schlatter disease, Perthes' disease, slipped upper femoral epiphysis, Salter-Harris fractures and more. A few that belong to no one region sit in small new groups: Alignment (under Lower Limb), and Growth and development, Bone tumours and cysts, and Bone infection and inflammation.

@@ -44,6 +44,12 @@ export class NotificationsWorker implements OnModuleInit, OnModuleDestroy {
               job.data.payload,
               job.data.dedupeKey as string,
             );
+          case 'saved_search_digest':
+            return this.notifications.handleSavedSearchDigest(
+              job.data.handleId as string,
+              job.data.payload,
+              job.data.week as string,
+            );
           case 'email':
             return this.notifications.deliverEmail(
               job.data.handleId as string,

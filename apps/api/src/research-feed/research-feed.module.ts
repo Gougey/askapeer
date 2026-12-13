@@ -6,6 +6,7 @@ import { SpellingModule } from '../search/spelling.module';
 import { BackfillService } from './backfill.service';
 import { FeedPreferencesService } from './feed-preferences.service';
 import { SavedArticlesService } from './saved-articles.service';
+import { SavedSearchesService } from './saved-searches.service';
 import { FeedService } from './feed.service';
 import { IngestionQueueModule } from './ingestion.queue';
 import { IngestionService } from './ingestion.service';
@@ -36,6 +37,7 @@ import { OpenAlexSource } from './sources/open-alex.source';
     FeedService,
     FeedPreferencesService,
     SavedArticlesService,
+    SavedSearchesService,
     IngestionService,
     BackfillService,
     InterestsService,
