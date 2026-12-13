@@ -2,6 +2,12 @@
 
 **For:** the pilot group and the team · Each release has a version number, shown at the foot of the Profile screen ("Askapeer 0.9.0 · build a3f30f4 · 12 Nov 2026"). If something looks wrong, quoting that line tells us exactly what you are running.
 
+## 0.11.1 — December 2026: tags for children and adolescents
+
+- **59 new tags** from Andy's list of paediatric and adolescent conditions, each under its body region: Osgood-Schlatter disease, Perthes' disease, slipped upper femoral epiphysis, Salter-Harris fractures and more. A few that belong to no one region sit in small new groups: Alignment (under Lower Limb), and Growth and development, Bone tumours and cysts, and Bone infection and inflammation.
+- **Children's versions of existing conditions are search terms.** Typing "juvenile hallux valgus" or "JIA" finds the tag you would expect.
+- **One tag for hip dysplasia.** Hip dysplasia and Acetabular dysplasia meant the same thing, so they are now one tag, under Hip.
+
 ## 0.11.0 — December 2026: simpler search
 
 - **One box on Discussions.** The keyword now searches everything: titles, questions, tags and answers. Search "knee" and you will also find discussions tagged with anything under the knee. The type filter and Add tags have gone.

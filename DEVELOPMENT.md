@@ -1,6 +1,6 @@
 # Development
 
-The Askapeer application: a TypeScript monorepo (npm workspaces) — a NestJS API and a Next.js web app, backed by Postgres + Redis. Features land as tracer-bullet slices (see `docs/2026-07-19-tracer-bullet-slice-backlog.md` and GitHub issues); **S0–S5 are in, plus notifications and the Activity tab (S10 — in-app inbox, per-type preferences, own questions and answers), a read-only admin console (S11a) with verification actions, member reporting (S11b — report content or a handle), the moderation queue (S11c — remove content with kudos clawback / warn / dismiss), handle enforcement (S11d — suspend / expel / rename), the audited reveal-identity action (S11e), case discussions (S9 — the de-identified template, the checklist-and-attestation publish gate, and private drafts), and following a discussion (S15 — subscribe to a thread, collapsed notifications when it moves, and the mute that turns them off), **a search panel at the top of Discussions** (one keyword box over text, tags and answers — see "Search and tag filtering" below; the combined magnifying-glass search is gone), and Andrew's clinical vocabulary Parts 1 and 2 loaded into the taxonomy (S18b — now 1,274 live tags across seven roots, 179 carrying search synonyms), and editing your own contributions (a question, an answer or a published case, until something responds to it and within 24 hours — see "The edit window" below), and My Research rebuilt around a criteria panel (keyword, type of paper and period, with the last set remembered; **no personalisation — clinical interests play no part in what it shows** — see "My Research — the criteria panel" below), and a private list of **saved articles** (`/feed/saved`, saved from the result card itself — see "Saved articles" below), and **spelling correction** on every keyword search (see "Spelling correction" below), and **search abbreviations** — *rehab* finds *rehabilitation*, *ACL* finds *anterior cruciate ligament* (see "Search abbreviations" below), and **two kinds of kudos, Insightful and Useful** (see "Two kinds of kudos" below), and **invitation-only registration for the closed pilot** with an operator tool for the invitation list and the pre-pilot clear-down (see "Closed pilot" below)**.
+The Askapeer application: a TypeScript monorepo (npm workspaces) — a NestJS API and a Next.js web app, backed by Postgres + Redis. Features land as tracer-bullet slices (see `docs/2026-07-19-tracer-bullet-slice-backlog.md` and GitHub issues); **S0–S5 are in, plus notifications and the Activity tab (S10 — in-app inbox, per-type preferences, own questions and answers), a read-only admin console (S11a) with verification actions, member reporting (S11b — report content or a handle), the moderation queue (S11c — remove content with kudos clawback / warn / dismiss), handle enforcement (S11d — suspend / expel / rename), the audited reveal-identity action (S11e), case discussions (S9 — the de-identified template, the checklist-and-attestation publish gate, and private drafts), and following a discussion (S15 — subscribe to a thread, collapsed notifications when it moves, and the mute that turns them off), **a search panel at the top of Discussions** (one keyword box over text, tags and answers — see "Search and tag filtering" below; the combined magnifying-glass search is gone), and Andrew's clinical vocabulary Parts 1 and 2 loaded into the taxonomy (S18b — now 1,336 live tags across seven roots, 237 carrying search synonyms, with the paediatric and adolescent conditions added in December 2026), and editing your own contributions (a question, an answer or a published case, until something responds to it and within 24 hours — see "The edit window" below), and My Research rebuilt around a criteria panel (keyword, type of paper and period, with the last set remembered; **no personalisation — clinical interests play no part in what it shows** — see "My Research — the criteria panel" below), and a private list of **saved articles** (`/feed/saved`, saved from the result card itself — see "Saved articles" below), and **spelling correction** on every keyword search (see "Spelling correction" below), and **search abbreviations** — *rehab* finds *rehabilitation*, *ACL* finds *anterior cruciate ligament* (see "Search abbreviations" below), and **two kinds of kudos, Insightful and Useful** (see "Two kinds of kudos" below), and **invitation-only registration for the closed pilot** with an operator tool for the invitation list and the pre-pilot clear-down (see "Closed pilot" below)**.
 
 **Build approach:** *prove-then-migrate* — develop locally + deploy to Fly.io (London) for the early slices; migrate to AWS `eu-west-2` before real practitioners. See the architecture spec (`docs/superpowers/specs/2026-07-14-askapeer-architecture-design.md`).
 
@@ -394,6 +394,16 @@ Only genuinely new wording needs the classifier, and only for the papers that me
 flyctl ssh console -a askapeer-api -C 'node dist/cli/pilot.js reclassify-matching "ligamentum flavum" "ligamenta flava" iliopsoas'           # dry run
 flyctl ssh console -a askapeer-api -C 'node dist/cli/pilot.js reclassify-matching "ligamentum flavum" "ligamenta flava" iliopsoas --execute'
 ```
+
+**Migration 0069 (Andy's paediatric list, December 2026) did the same** for 59 new tags and new
+search terms on 21 existing ones. Two things it added to the method:
+- **Make a new grouping heading `navigational`.** "Alignment" and "Growth and development" are
+  ordinary words: as classifiable tags they matched 43 and 30 local papers about nothing in
+  particular. A navigational tag is browsed and chosen but never matched (0045).
+- **Sample the titles behind each new tag.** The diff proves the term list is complete, not that
+  the matches are right. Reading a few titles per tag caught "growth arrest" (cell biology),
+  "bone infection", "physeal injury" (ACL reconstruction) and "enthesitis-related arthritis"
+  (whose `related` is a stop word, so it matched adult psoriatic arthritis papers).
 
 ⚠️ **Prove it before trusting it.** Run every local paper through `classify` read-only and diff
 against `article_tags`. For 0064 that was 18,861 papers: it would remove nothing, add only those
@@ -2276,7 +2286,10 @@ The Redis instance is created with **eviction disabled**. BullMQ requires a `noe
 policy — under memory pressure an evicting Redis would silently drop queue keys and lose
 verification jobs, where a refused write fails loudly instead.
 
-### Redis: moving off Upstash (proposed December 2026)
+### Redis: moved off Upstash (9 December 2026)
+
+Done: live has used `askapeer-redis-fly` since 9 December 2026. The Upstash database is kept
+for a week in case of a rollback, then deleted (around 16 December, with Adrian's yes).
 
 Upstash charges per command, and it cost **$24.61 in November 2026**, about a fifth of the Fly bill.
 Almost all of that is the three BullMQ queues (`verification`, `notifications`,
