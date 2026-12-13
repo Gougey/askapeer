@@ -21,6 +21,7 @@ export const SCHEMAS = ['identity', 'community', 'research', 'config'] as const;
  * - `community.*` except the vocabulary — posts, answers, kudos, follows, notifications,
  *   reports and moderation actions, saved criteria and interests.
  * - `research.saved_articles` — a member's reading list, keyed on a handle that will not exist.
+ * - `research.saved_searches` — a member's saved searches for the weekly alert, the same.
  */
 export const CLEAR = [
   'identity.case_attestations',
@@ -49,6 +50,7 @@ export const CLEAR = [
   'community.push_subscriptions',
   'community.reports',
   'research.saved_articles',
+  'research.saved_searches',
 ] as const;
 
 /**

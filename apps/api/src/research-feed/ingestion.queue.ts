@@ -37,6 +37,15 @@ export const BACKFILL_JOB = 'backfill';
  */
 export const BACKFILL_SWEEP_JOB = 'backfill-sweep';
 
+/**
+ * The weekly alert for saved searches (December 2026). On this queue rather than the
+ * notifications one because it reads the corpus: it builds each member's list of new papers
+ * here and hands the finished alert to the notifications queue to deliver.
+ */
+export const SAVED_SEARCH_ALERTS_JOB = 'saved-search-alerts';
+/** Monday 07:00, Europe/London. */
+export const SAVED_SEARCH_ALERTS_PATTERN = '0 7 * * 1';
+
 /** How often the corpus refreshes. Literature does not move hourly. */
 export const INGEST_EVERY_MS = 12 * 60 * 60 * 1000;
 

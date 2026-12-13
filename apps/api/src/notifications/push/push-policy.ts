@@ -36,6 +36,9 @@ function bodyFor(type: string, payload: NotificationPayload): string {
       return 'You received an award';
     case 'verification_status_change':
       return 'There is an update about your account';
+    case 'weekly_digest':
+      // Never the search words: they say what a clinician is treating.
+      return 'New papers for your saved searches';
     default:
       return 'You have a new notification';
   }

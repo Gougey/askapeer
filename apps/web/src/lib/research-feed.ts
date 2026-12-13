@@ -85,7 +85,26 @@ export type FeedPage = {
   correctedQuery: string | null;
   /** How many articles match — on the first page only, null after it. */
   total: number | null;
+  /** The member's saved search matching these criteria, if alerts are on for it. */
+  alertId?: string | null;
 };
+
+/** A saved Research search with weekly alerts (December 2026). */
+export type SavedSearch = {
+  id: string;
+  query: string;
+  evidence: EvidenceType | null;
+  createdAt: string;
+};
+
+export async function fetchSavedSearches(
+  token: string,
+): Promise<{ searches: SavedSearch[]; max: number }> {
+  return (await apiGet<{ searches: SavedSearch[]; max: number }>('/research-feed/alerts', token)) ?? {
+    searches: [],
+    max: 5,
+  };
+}
 
 /** The panel's state as URL parameters — the one place the shape is written down. */
 export function feedFilterParams(filters: FeedFilters = {}): URLSearchParams {

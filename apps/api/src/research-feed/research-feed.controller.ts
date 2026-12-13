@@ -7,6 +7,7 @@ import type { AuthedMember } from '../auth/jwt-auth.guard';
 import { BackfillService } from './backfill.service';
 import { FeedPreferencesService } from './feed-preferences.service';
 import { SavedArticlesService } from './saved-articles.service';
+import { SavedSearchesService } from './saved-searches.service';
 import { InterestsService } from './interests.service';
 import { AdminAccessModule } from '../admin/admin-access.module';
 import { AdminGuard } from '../admin/admin.guard';
@@ -14,7 +15,7 @@ import { AppAccessGuard } from '../auth/app-access.guard';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { FeedService } from './feed.service';
 import { IngestionService } from './ingestion.service';
-import { BACKFILL_JOB, INGESTION_QUEUE, RECLASSIFY_JOB } from './ingestion.queue';
+import { BACKFILL_JOB, INGESTION_QUEUE, RECLASSIFY_JOB, SAVED_SEARCH_ALERTS_JOB } from './ingestion.queue';
 
 /**
  * The whole interest set, replaced in one call.
@@ -104,6 +105,18 @@ export class FeedQueryDto {
   f?: string;
 }
 
+/** A search to turn alerts on for: the keyword and type of paper, nothing else. */
+export class SavedSearchDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  q?: string;
+
+  @IsOptional()
+  @IsIn(EVIDENCE_TYPES)
+  evidence?: (typeof EVIDENCE_TYPES)[number];
+}
+
 /** The span to backfill. Bounded hard: a typo here is hours of requests to two free APIs. */
 export class BackfillPlanDto {
   @IsInt()
@@ -133,6 +146,7 @@ export class ResearchFeedController {
     private readonly interests: InterestsService,
     private readonly preferences: FeedPreferencesService,
     private readonly saved: SavedArticlesService,
+    private readonly searches: SavedSearchesService,
   ) {}
 
   /**
@@ -178,7 +192,37 @@ export class ResearchFeedController {
      * had to be rebuilt for performance in October. See `SavedArticlesService.mark`.
      */
     const page = await this.feed.list(query.cursor, undefined, filters);
-    return { ...page, articles: await this.saved.mark(req.member.handleId!, page.articles) };
+    const [articles, alertId] = await Promise.all([
+      this.saved.mark(req.member.handleId!, page.articles),
+      // Whether this search has alerts on, for the toggle on the results line. Stamped on
+      // afterwards for the same reason as `saved`: the search itself never sees the member.
+      query.cursor
+        ? Promise.resolve(null)
+        : this.searches.find(req.member.handleId!, { query: query.q, evidence: query.evidence }),
+    ]);
+    return { ...page, articles, alertId };
+  }
+
+  /*
+   * Saved searches and their weekly alert (December 2026). Like the saved list, the handle
+   * always comes from the session. Declared above `:articleId` for the same reason.
+   */
+  @Get('alerts')
+  listAlerts(@Req() req: Request & { member: AuthedMember }) {
+    return this.searches.list(req.member.handleId!);
+  }
+
+  @Put('alerts')
+  addAlert(@Body() body: SavedSearchDto, @Req() req: Request & { member: AuthedMember }) {
+    return this.searches.save(req.member.handleId!, { query: body.q, evidence: body.evidence });
+  }
+
+  @Delete('alerts/:id')
+  removeAlert(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() req: Request & { member: AuthedMember },
+  ) {
+    return this.searches.remove(req.member.handleId!, id);
   }
 
   /*
@@ -305,6 +349,17 @@ export class ResearchFeedAdminController {
      * than something to automate away.
      */
     await this.queue.add(RECLASSIFY_JOB, {}, { attempts: 2 });
+    return { queued: true };
+  }
+
+  /**
+   * Send this week's saved-search alerts now, rather than waiting for Monday: for testing, and
+   * for a week the schedule missed. Safe to repeat: a run only counts papers added since each
+   * search's last alert, so a second run straight after the first finds nothing.
+   */
+  @Post('saved-search-alerts')
+  async savedSearchAlerts() {
+    await this.queue.add(SAVED_SEARCH_ALERTS_JOB, {}, { attempts: 2 });
     return { queued: true };
   }
 

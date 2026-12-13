@@ -313,7 +313,9 @@
       "reason": "Reason given: {reason}",
       "contentRemoved": "A moderator removed your content",
       "correctionRequested": "Your case discussion needs a correction",
-      "threadActivity": "{count, plural, one {# new reply} other {# new replies}} on “{title}”"
+      "threadActivity": "{count, plural, one {# new reply} other {# new replies}} on “{title}”",
+      "savedSearchDigest": "New papers for your saved searches",
+      "savedSearchLine": "{name}: {count, plural, one {# new} other {# new}}"
     },
     "empty": {
       "notifications": "You're all caught up. Replies to your posts, and the Insightful and Useful awards you receive, will appear here.",
@@ -385,7 +387,8 @@
         "reply": "Replies to your posts and answers",
         "thread_activity": "New replies on discussions you follow",
         "kudos_received": "Insightful and Useful awards on your contributions",
-        "verification_status_change": "Your account status"
+        "verification_status_change": "Your account status",
+        "weekly_digest": "New papers for your saved searches (weekly)"
       },
       "notes": {
         "accountEmailLocked": "Email about your account status cannot be turned off — you need to know if your access changes.",
@@ -407,6 +410,15 @@
         "testSent": "Test sent. It should arrive in a few seconds.",
         "testFailed": "The test could not be sent. Turn push off and on again, then retry.",
         "failed": "That did not work. Please try again."
+      },
+      "alerts": {
+        "heading": "Saved searches",
+        "intro": "Each Monday we tell you about new papers that match these searches. Turn alerts on from the results of a search in Research.",
+        "empty": "You have no saved searches yet. Search in Research, then tap Get alerts.",
+        "count": "{count} of {max} saved",
+        "remove": "Remove",
+        "removeLabel": "Remove the saved search {name}",
+        "open": "Open in Research"
       }
     },
     "security": {
@@ -552,7 +564,17 @@
     "savedEmptyCta": "Search the literature",
     "savedRetracted": "⚠ This article was retracted on {date}.",
     "savedOlder": "Show older",
-    "resultsCount": "{count, plural, one {# article} other {# articles}} found"
+    "resultsCount": "{count, plural, one {# article} other {# articles}} found",
+    "alerts": {
+      "get": "Get alerts",
+      "on": "Alerts on",
+      "onNote": "We'll email you on Mondays when new papers match this search.",
+      "manage": "Manage alerts in Settings.",
+      "offNote": "Alerts off.",
+      "undo": "Undo",
+      "openSettings": "Open Settings",
+      "failed": "That did not work. Please try again."
+    }
   },
   "welcome": {
     "metaTitle": "Welcome to Askapeer",

@@ -28,6 +28,9 @@ const payload = {
   count: 3,
   targetType: 'comment',
   kind: 'useful',
+  // The weekly saved-search alert: the search words say what a clinician treats.
+  searches: [{ query: 'SECRET query', evidence: null, count: 2, papers: [{ id: 'x', title: 'SECRET paper' }] }],
+  total: 2,
 } as never;
 
 for (const type of [...LIVE_NOTIFICATION_TYPES, 'a_type_added_later']) {

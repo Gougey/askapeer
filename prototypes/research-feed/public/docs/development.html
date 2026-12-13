@@ -41,15 +41,16 @@ window” below), and My Research rebuilt around a criteria panel
 shows</strong> — see “My Research — the criteria panel” below), and a
 private list of <strong>saved articles</strong>
 (<code>/feed/saved</code>, saved from the result card itself — see
-“Saved articles” below), and <strong>spelling correction</strong> on
-every keyword search (see “Spelling correction” below), and
-<strong>search abbreviations</strong> — <em>rehab</em> finds
-<em>rehabilitation</em>, <em>ACL</em> finds <em>anterior cruciate
-ligament</em> (see “Search abbreviations” below), and <strong>two kinds
-of kudos, Insightful and Useful</strong> (see “Two kinds of kudos”
-below), and <strong>invitation-only registration for the closed
-pilot</strong> with an operator tool for the invitation list and the
-pre-pilot clear-down (see “Closed pilot” below)**.</p>
+“Saved articles” below), and <strong>weekly alerts for up to five saved
+Research searches</strong> (see “Saved-search alerts” below), and
+<strong>spelling correction</strong> on every keyword search (see
+“Spelling correction” below), and <strong>search abbreviations</strong>
+— <em>rehab</em> finds <em>rehabilitation</em>, <em>ACL</em> finds
+<em>anterior cruciate ligament</em> (see “Search abbreviations” below),
+and <strong>two kinds of kudos, Insightful and Useful</strong> (see “Two
+kinds of kudos” below), and <strong>invitation-only registration for the
+closed pilot</strong> with an operator tool for the invitation list and
+the pre-pilot clear-down (see “Closed pilot” below)**.</p>
 <p><strong>Build approach:</strong> <em>prove-then-migrate</em> —
 develop locally + deploy to Fly.io (London) for the early slices;
 migrate to AWS <code>eu-west-2</code> before real practitioners. See the
@@ -866,6 +867,56 @@ alike on a device.</li>
 published</strong> — it is a record of what you set aside, in the order
 you set it aside — and pages with a plain link rather than infinite
 scroll: a shortlist is something you look through, not fall down.</li>
+</ul>
+<h2 id="saved-search-alerts-december-2026-migration-0070">Saved-search
+alerts (December 2026, migration 0070)</h2>
+<p>Pilot feedback item 2. Sam asked to follow a topic such as rotator
+cuff; tag following and the personalised feed had both been built and
+reversed, so this is the lighter version, agreed with Adrian on 13
+December 2026: <strong>papers only, up to 5 saved searches,
+weekly.</strong> What Research shows is unchanged and the same for
+everyone.</p>
+<ul>
+<li><strong>The switch.</strong>
+<code>feed/alerts/AlertToggle.tsx</code> sits under the results line
+whenever a keyword or a type of paper is set: “Get alerts” or “Alerts
+on”, never disabled. The feed response carries <code>alertId</code> for
+the criteria on screen (stamped on in the controller, like
+<code>saved</code>, so the search itself never sees the member). Turning
+it off offers Undo for 8 seconds. The sixth is refused with a 409 whose
+message is shown as it is, with a link to Settings.</li>
+<li><strong>What a search is.</strong>
+<code>research.saved_searches</code>: keyword (lowercased, single
+spaces) and type of paper. Sort and period are ignored. Unique
+<code>NULLS NOT DISTINCT</code>, so two keyword-only searches with the
+same words are one. ⚠️ An index on <code>evidence::text</code> fails: an
+enum cast is not immutable.</li>
+<li><strong>The weekly run.</strong>
+<code>SavedSearchesService.runWeekly</code>, a repeatable job on the
+<em>ingestion</em> queue (<code>0 7 * * 1</code>, Europe/London),
+because it reads the corpus. One cut-off for the whole run from the
+database clock. For each active member it counts papers that
+<strong>arrived</strong> since the search’s <code>last_alerted_at</code>
+<strong>and were published in the year before</strong>: arrival alone
+would include the historical backfill’s 2001 papers. It then queues one
+<code>saved_search_digest</code> job on the notifications queue (id per
+member and week) and moves the searches on. A week with nothing new
+sends nothing and still moves them on.</li>
+<li><strong>Delivery.</strong> Notification type
+<code>weekly_digest</code>, the enum value unused since S10, so no enum
+migration. Defaults: in-app, email and push on (push reaches only a
+phone switched on). The email names each search, its count, its five
+strongest new papers by <code>intrinsic_score</code> and a link to the
+rest. ⚠️ <strong>No total anywhere</strong>: a paper matching two
+searches would be counted twice. Push says only “New papers for your
+saved searches”, pinned by <code>verify:push</code>.</li>
+<li><strong>Run it now.</strong>
+<code>POST /v1/admin/research-feed/saved-search-alerts</code>, safe to
+repeat: a second run finds nothing new. Locally, set
+<code>last_alerted_at</code> back a few weeks first.</li>
+<li><strong>Managing them.</strong> Settings › Notifications lists the
+searches (<code>#alerts</code>) with Remove. Saved searches are cleared
+by the pilot clear-down like saved articles.</li>
 </ul>
 <h2 id="historical-backfill-adminresearch-feedbackfill">Historical
 backfill (<code>/admin/research-feed/backfill/*</code>)</h2>

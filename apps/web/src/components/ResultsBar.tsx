@@ -1,6 +1,6 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
@@ -20,6 +20,7 @@ export function ResultsBar({
   canRank,
   path,
   params,
+  action,
 }: {
   /** "4 discussions found", already worded. */
   count: string;
@@ -32,6 +33,8 @@ export function ResultsBar({
   path: string;
   /** The current search as a query string. */
   params: string;
+  /** Something to do with these results, under the line: My Research's alert switch. */
+  action?: ReactNode;
 }) {
   const t = useTranslations('search');
   const router = useRouter();
@@ -75,6 +78,7 @@ export function ResultsBar({
           {note}
         </p>
       )}
+      {action}
     </div>
   );
 }

@@ -45,7 +45,14 @@ const SIGN_OFF = 'AskaPeer — the no-ego sports medicine network';
 /** Wraps a body in the shared frame. `settingsLink` is omitted for account-critical mail. */
 function frame(
   ctx: Ctx,
-  parts: { heading: string; lines: string[]; cta?: { label: string; path: string }; settingsLink: boolean },
+  parts: {
+    heading: string;
+    lines: string[];
+    /** Linked lines under the text, such as the papers in a saved-search alert. */
+    links?: { label: string; path: string; indent?: boolean }[];
+    cta?: { label: string; path: string };
+    settingsLink: boolean;
+  },
 ): { text: string; html: string } {
   const url = parts.cta ? `${ctx.webOrigin}${parts.cta.path}` : null;
   const footer = parts.settingsLink
@@ -56,6 +63,12 @@ function frame(
     parts.heading,
     '',
     ...parts.lines,
+    ...(parts.links ?? []).flatMap((l) => [
+      // A blank line before each heading link, so a plain-text reader can see the groups.
+      ...(l.indent ? [] : ['']),
+      `${l.indent ? '  ' : ''}${l.label}`,
+      `${l.indent ? '  ' : ''}${ctx.webOrigin}${l.path}`,
+    ]),
     ...(url ? ['', url] : []),
     '',
     '—',
@@ -69,6 +82,10 @@ function frame(
     '<div style="font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;color:#14212b;max-width:480px">',
     `<h1 style="font-size:18px;margin:0 0 12px">${esc(parts.heading)}</h1>`,
     ...parts.lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`),
+    ...(parts.links ?? []).map(
+      (l) =>
+        `<p style="margin:${l.indent ? '0 0 8px;padding-left:16px' : '16px 0 8px;font-weight:600'}"><a href="${esc(`${ctx.webOrigin}${l.path}`)}" style="color:#001f52">${esc(l.label)}</a></p>`,
+    ),
     url
       ? `<p style="margin:20px 0"><a href="${esc(url)}" style="background:#001f52;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:999px;display:inline-block">${esc(parts.cta!.label)}</a></p>`
       : '',
@@ -81,7 +98,62 @@ function frame(
   return { text, html };
 }
 
+/** How a type of paper reads in an email, matching the Research screen's labels. */
+const EVIDENCE_LABELS: Record<string, string> = {
+  systematic_review: 'systematic reviews',
+  randomised_trial: 'randomised trials',
+  cohort_study: 'cohort studies',
+  case_report: 'case reports',
+  other: 'journal articles',
+};
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
 export const templates = {
+  /**
+   * The weekly alert for saved Research searches (December 2026). Paper titles are quoted:
+   * they are published literature, not member-authored. The search words appear too, since
+   * this goes only to the member who saved them, but never in the subject line, which an
+   * inbox shows on a lock screen.
+   */
+  savedSearchDigest(
+    ctx: Ctx,
+    payload: {
+      total: number;
+      searches: { query: string; evidence: string | null; count: number; papers: { id: string; title: string }[] }[];
+    },
+  ): Omit<OutboundEmail, 'to'> {
+    const links: { label: string; path: string; indent?: boolean }[] = [];
+    for (const s of payload.searches) {
+      const name = [
+        s.query ? `“${s.query}”` : null,
+        s.evidence ? EVIDENCE_LABELS[s.evidence] ?? null : null,
+      ]
+        .filter(Boolean)
+        .join(', ');
+      const params = new URLSearchParams({ f: '1', sort: 'newest' });
+      if (s.query) params.set('q', s.query);
+      if (s.evidence) params.set('evidence', s.evidence);
+      links.push({ label: `${name}: ${plural(s.count, 'new paper', 'new papers')}`, path: `/feed?${params}` });
+      for (const p of s.papers) links.push({ label: p.title, path: `/feed/${p.id}`, indent: true });
+      const more = s.count - s.papers.length;
+      if (more > 0) {
+        links.push({ label: `and ${more} more: see the search, newest first`, path: `/feed?${params}`, indent: true });
+      }
+    }
+    return {
+      // No total: a paper matching two of your searches would be counted twice. Each search
+      // below says how many it found.
+      subject: 'New papers for your saved searches',
+      ...frame(ctx, {
+        heading: 'New papers this week',
+        lines: ['These papers were added to AskaPeer this week and match searches you saved.'],
+        links,
+        settingsLink: true,
+      }),
+    };
+  },
+
   /**
    * The sign-in email. The one that must work before anything else does — since the dev
    * bypass was removed it is the only route into the platform, for everyone.

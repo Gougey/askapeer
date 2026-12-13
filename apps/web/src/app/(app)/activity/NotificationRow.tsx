@@ -16,7 +16,16 @@ const GLYPH = {
     'M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-4-.9L3 21l1.9-4.5A8.4 8.4 0 0 1 3 11.5a8.5 8.5 0 0 1 9-8.4 8.5 8.5 0 0 1 9 8.4z',
   kudos: 'M12 2l2.9 6.3 6.9.6-5.2 4.5 1.6 6.7L12 17.3 5.8 20.6l1.6-6.7L2.2 8.9l6.9-.6z',
   status: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 5h2v6h-2zm0 8h2v2h-2z',
+  bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',
 } as const;
+
+/** Research, showing one saved search's results, newest first. */
+function searchHref(search: { query: string; evidence: string | null }): string {
+  const params = new URLSearchParams({ f: '1', sort: 'newest' });
+  if (search.query) params.set('q', search.query);
+  if (search.evidence) params.set('evidence', search.evidence);
+  return `/feed?${params}`;
+}
 
 /**
  * Where the row leads, and how it is dressed. A null `href` means the row has nowhere
@@ -49,6 +58,18 @@ function present(n: Notification): {
             filled: false,
           }
         : { glyph: GLYPH.kudos, tint: 'var(--color-kudos-tint)', ink: 'var(--color-kudos)', filled: true }),
+    };
+  }
+  if (n.type === 'weekly_digest') {
+    // The weekly saved-search alert opens the first search with new papers; the row lists
+    // the rest, and each is in Settings › Notifications.
+    const first = n.payload.searches[0];
+    return {
+      href: first ? searchHref(first) : '/feed',
+      glyph: GLYPH.bell,
+      tint: 'var(--color-navy-tint)',
+      ink: 'var(--color-accent)',
+      filled: false,
     };
   }
   if (n.type === 'reply' || n.type === 'thread_activity') {
@@ -109,6 +130,7 @@ const NOTICE_KEY = {
  */
 export async function NotificationRow({ notification }: { notification: Notification }) {
   const t = await getTranslations('activity.rows');
+  const tf = await getTranslations('feed');
   const format = await getFormatter();
   const { href, glyph, tint, ink, filled } = present(notification);
   const unread = notification.readAt === null;
@@ -171,6 +193,8 @@ export async function NotificationRow({ notification }: { notification: Notifica
                       ? 'kudosOnPost'
                       : 'kudosOnComment',
                 )}
+              {notification.type === 'weekly_digest' &&
+                t('savedSearchDigest')}
               {notification.type === 'verification_status_change' &&
                 t(NOTICE_KEY[notification.payload.event] ?? 'statusChanged', {
                   handle: notification.payload.newHandleName ?? '',
@@ -185,6 +209,26 @@ export async function NotificationRow({ notification }: { notification: Notifica
                 {notification.payload.postTitle}
               </span>
             )}
+
+            {/* Which searches, and how many each, named as Settings names them. */}
+            {notification.type === 'weekly_digest' &&
+              notification.payload.searches.map((search) => (
+                <span
+                  key={`${search.query}|${search.evidence ?? ''}`}
+                  className="truncate text-sm"
+                  style={{ color: 'var(--color-muted)' }}
+                >
+                  {t('savedSearchLine', {
+                    name: [
+                      search.query ? `“${search.query}”` : null,
+                      search.evidence ? tf(`evidence.${search.evidence}`) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · '),
+                    count: search.count,
+                  })}
+                </span>
+              ))}
 
             {/* The moderator's reason. Not truncated: this is the substance of the
                 notice, and a member told they were actioned without being told why has

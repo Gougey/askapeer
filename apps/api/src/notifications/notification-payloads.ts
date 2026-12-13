@@ -16,9 +16,9 @@
 
 /**
  * The types actually fired, and therefore the only ones the preferences screen offers.
- * `mention` and `weekly_digest` exist in the database enum but wait on EPIC-C's parser and
- * on the digest itself — a toggle for a notification that cannot arrive is worse than no
- * toggle. Adding one later is adding it to this array.
+ * `mention` exists in the database enum but waits on EPIC-C's parser — a toggle for a
+ * notification that cannot arrive is worse than no toggle. Adding one later is adding it to
+ * this array. `weekly_digest` joined in December 2026 as the saved-search alert.
  *
  * `thread_activity` (S15) sits next to `reply` deliberately: a member will want to keep
  * direct replies and quieten ambient thread noise, or the reverse, and separating them is
@@ -29,6 +29,9 @@ export const LIVE_NOTIFICATION_TYPES = [
   'thread_activity',
   'kudos_received',
   'verification_status_change',
+  // The weekly alert of new papers for a member's saved searches (December 2026). It uses
+  // the `weekly_digest` value the enum has carried since S10, so no enum migration.
+  'weekly_digest',
 ] as const;
 
 export type LiveNotificationType = (typeof LIVE_NOTIFICATION_TYPES)[number];
@@ -138,11 +141,31 @@ export type ThreadActivityPayload = {
   lastCommentId: string;
 };
 
+/**
+ * The weekly alert: new papers for the member's saved Research searches (type
+ * `weekly_digest`). Only searches with something new are listed. Paper titles are
+ * third-party, not member-authored, so they may appear in the email; the push copy still
+ * says only that there are new papers, because the search words say what a clinician treats.
+ */
+export type SavedSearchDigestPayload = {
+  /** The sum of the searches' counts. A paper matching two searches counts twice, so this is
+   *  only ever used as "more than none", never shown. */
+  total: number;
+  searches: {
+    query: string;
+    evidence: string | null;
+    count: number;
+    /** The strongest few by evidence quality. */
+    papers: { id: string; title: string }[];
+  }[];
+};
+
 export type NotificationPayload =
   | ReplyPayload
   | ThreadActivityPayload
   | KudosReceivedPayload
-  | AccountNoticePayload;
+  | AccountNoticePayload
+  | SavedSearchDigestPayload;
 
 /** Trim a body to a preview without slicing a word in half. */
 export function toSnippet(body: string): string {

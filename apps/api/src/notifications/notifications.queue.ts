@@ -45,6 +45,12 @@ export type AccountNoticeJob = {
   data: { handleId: string; payload: AccountNoticePayload; dedupeKey: string };
 };
 
+/** The weekly alert for one member's saved searches, already built (research feed). */
+export type SavedSearchDigestJob = {
+  name: 'saved_search_digest';
+  data: { handleId: string; payload: Record<string, unknown>; week: string };
+};
+
 /** The same shape as an email, to the member's phones instead. */
 export type PushJob = { name: 'push'; data: EmailJob['data'] };
 
@@ -53,7 +59,8 @@ export type NotificationJob =
   | KudosEventJob
   | AccountNoticeJob
   | EmailJob
-  | PushJob;
+  | PushJob
+  | SavedSearchDigestJob;
 
 /**
  * Typed enqueue facade. Domain services depend on this rather than on a raw BullMQ

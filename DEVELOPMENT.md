@@ -1,6 +1,6 @@
 # Development
 
-The Askapeer application: a TypeScript monorepo (npm workspaces) — a NestJS API and a Next.js web app, backed by Postgres + Redis. Features land as tracer-bullet slices (see `docs/2026-07-19-tracer-bullet-slice-backlog.md` and GitHub issues); **S0–S5 are in, plus notifications and the Activity tab (S10 — in-app inbox, per-type preferences, own questions and answers), a read-only admin console (S11a) with verification actions, member reporting (S11b — report content or a handle), the moderation queue (S11c — remove content with kudos clawback / warn / dismiss), handle enforcement (S11d — suspend / expel / rename), the audited reveal-identity action (S11e), case discussions (S9 — the de-identified template, the checklist-and-attestation publish gate, and private drafts), and following a discussion (S15 — subscribe to a thread, collapsed notifications when it moves, and the mute that turns them off), **a search panel at the top of Discussions** (one keyword box over text, tags and answers — see "Search and tag filtering" below; the combined magnifying-glass search is gone), and Andrew's clinical vocabulary Parts 1 and 2 loaded into the taxonomy (S18b — now 1,336 live tags across seven roots, 237 carrying search synonyms, with the paediatric and adolescent conditions added in December 2026), and editing your own contributions (a question, an answer or a published case, until something responds to it and within 24 hours — see "The edit window" below), and My Research rebuilt around a criteria panel (keyword, type of paper and period, with the last set remembered; **no personalisation — clinical interests play no part in what it shows** — see "My Research — the criteria panel" below), and a private list of **saved articles** (`/feed/saved`, saved from the result card itself — see "Saved articles" below), and **spelling correction** on every keyword search (see "Spelling correction" below), and **search abbreviations** — *rehab* finds *rehabilitation*, *ACL* finds *anterior cruciate ligament* (see "Search abbreviations" below), and **two kinds of kudos, Insightful and Useful** (see "Two kinds of kudos" below), and **invitation-only registration for the closed pilot** with an operator tool for the invitation list and the pre-pilot clear-down (see "Closed pilot" below)**.
+The Askapeer application: a TypeScript monorepo (npm workspaces) — a NestJS API and a Next.js web app, backed by Postgres + Redis. Features land as tracer-bullet slices (see `docs/2026-07-19-tracer-bullet-slice-backlog.md` and GitHub issues); **S0–S5 are in, plus notifications and the Activity tab (S10 — in-app inbox, per-type preferences, own questions and answers), a read-only admin console (S11a) with verification actions, member reporting (S11b — report content or a handle), the moderation queue (S11c — remove content with kudos clawback / warn / dismiss), handle enforcement (S11d — suspend / expel / rename), the audited reveal-identity action (S11e), case discussions (S9 — the de-identified template, the checklist-and-attestation publish gate, and private drafts), and following a discussion (S15 — subscribe to a thread, collapsed notifications when it moves, and the mute that turns them off), **a search panel at the top of Discussions** (one keyword box over text, tags and answers — see "Search and tag filtering" below; the combined magnifying-glass search is gone), and Andrew's clinical vocabulary Parts 1 and 2 loaded into the taxonomy (S18b — now 1,336 live tags across seven roots, 237 carrying search synonyms, with the paediatric and adolescent conditions added in December 2026), and editing your own contributions (a question, an answer or a published case, until something responds to it and within 24 hours — see "The edit window" below), and My Research rebuilt around a criteria panel (keyword, type of paper and period, with the last set remembered; **no personalisation — clinical interests play no part in what it shows** — see "My Research — the criteria panel" below), and a private list of **saved articles** (`/feed/saved`, saved from the result card itself — see "Saved articles" below), and **weekly alerts for up to five saved Research searches** (see "Saved-search alerts" below), and **spelling correction** on every keyword search (see "Spelling correction" below), and **search abbreviations** — *rehab* finds *rehabilitation*, *ACL* finds *anterior cruciate ligament* (see "Search abbreviations" below), and **two kinds of kudos, Insightful and Useful** (see "Two kinds of kudos" below), and **invitation-only registration for the closed pilot** with an operator tool for the invitation list and the pre-pilot clear-down (see "Closed pilot" below)**.
 
 **Build approach:** *prove-then-migrate* — develop locally + deploy to Fly.io (London) for the early slices; migrate to AWS `eu-west-2` before real practitioners. See the architecture spec (`docs/superpowers/specs/2026-07-14-askapeer-architecture-design.md`).
 
@@ -585,6 +585,39 @@ nothing that persists between visits except the criteria you last typed.
 - **The list is ordered by when it was saved, not when it was published** — it is a record of what
   you set aside, in the order you set it aside — and pages with a plain link rather than infinite
   scroll: a shortlist is something you look through, not fall down.
+
+## Saved-search alerts (December 2026, migration 0070)
+
+Pilot feedback item 2. Sam asked to follow a topic such as rotator cuff; tag following and the
+personalised feed had both been built and reversed, so this is the lighter version, agreed with
+Adrian on 13 December 2026: **papers only, up to 5 saved searches, weekly.** What Research shows
+is unchanged and the same for everyone.
+
+- **The switch.** `feed/alerts/AlertToggle.tsx` sits under the results line whenever a keyword or
+  a type of paper is set: "Get alerts" or "Alerts on", never disabled. The feed response carries
+  `alertId` for the criteria on screen (stamped on in the controller, like `saved`, so the search
+  itself never sees the member). Turning it off offers Undo for 8 seconds. The sixth is refused
+  with a 409 whose message is shown as it is, with a link to Settings.
+- **What a search is.** `research.saved_searches`: keyword (lowercased, single spaces) and type of
+  paper. Sort and period are ignored. Unique `NULLS NOT DISTINCT`, so two keyword-only searches
+  with the same words are one. ⚠️ An index on `evidence::text` fails: an enum cast is not
+  immutable.
+- **The weekly run.** `SavedSearchesService.runWeekly`, a repeatable job on the *ingestion*
+  queue (`0 7 * * 1`, Europe/London), because it reads the corpus. One cut-off for the whole run
+  from the database clock. For each active member it counts papers that **arrived** since the
+  search's `last_alerted_at` **and were published in the year before**: arrival alone would
+  include the historical backfill's 2001 papers. It then queues one `saved_search_digest` job on
+  the notifications queue (id per member and week) and moves the searches on. A week with
+  nothing new sends nothing and still moves them on.
+- **Delivery.** Notification type `weekly_digest`, the enum value unused since S10, so no enum
+  migration. Defaults: in-app, email and push on (push reaches only a phone switched on). The
+  email names each search, its count, its five strongest new papers by `intrinsic_score` and a
+  link to the rest. ⚠️ **No total anywhere**: a paper matching two searches would be counted
+  twice. Push says only "New papers for your saved searches", pinned by `verify:push`.
+- **Run it now.** `POST /v1/admin/research-feed/saved-search-alerts`, safe to repeat: a second run
+  finds nothing new. Locally, set `last_alerted_at` back a few weeks first.
+- **Managing them.** Settings › Notifications lists the searches (`#alerts`) with Remove. Saved
+  searches are cleared by the pilot clear-down like saved articles.
 
 ## Historical backfill (`/admin/research-feed/backfill/*`)
 
