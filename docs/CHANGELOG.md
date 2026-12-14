@@ -2,6 +2,11 @@
 
 **For:** the pilot group and the team · Each release has a version number, shown at the foot of the Profile screen ("Askapeer 0.9.0 · build a3f30f4 · 12 Nov 2026"). If something looks wrong, quoting that line tells us exactly what you are running.
 
+## 0.13.0 — December 2026: an offer of notifications
+
+- **A one-off offer of push notifications.** The first time you post a question or case, or follow a discussion, AskaPeer asks once whether you'd like notifications on that phone: "Want to know when someone answers?" Tap **Turn on**, or **Not now** and it won't ask again on that phone. You can always turn them on in Settings › Notifications.
+- It doesn't ask if notifications are already on, or blocked, or on an iPhone using Safari rather than the app on your home screen.
+
 ## 0.12.1 — December 2026: a tidier results line
 
 - **My Research is less cluttered once you've searched.** "Search for research on topics you want to explore" gives way to how many papers were found, and **Get alerts** sits on the same line as Sort by: just the bell and the words.

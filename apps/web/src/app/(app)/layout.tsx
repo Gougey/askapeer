@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { BottomNav } from '@/components/BottomNav';
+import { PushPrompt } from '@/components/PushPrompt';
 import { AppBar } from '@/components/Brand';
 import { fetchUnreadCount } from '@/lib/notifications';
 import { requireAppAccess } from '@/lib/onboarding';
@@ -34,6 +35,11 @@ export default async function AppShellLayout({ children }: { children: ReactNode
     >
       <AppBar />
       {children}
+      {/* The one-off offer of push, after posting or following. It reads the address, hence
+          the boundary. */}
+      <Suspense fallback={null}>
+        <PushPrompt />
+      </Suspense>
       <BottomNav unreadCount={unreadCount} />
     </div>
   );

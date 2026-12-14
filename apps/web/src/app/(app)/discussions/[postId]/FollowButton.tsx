@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { STAT_COLOUR, StatIcon } from '@/components/StatIcons';
+import { requestPushPrompt } from '@/lib/push-client';
 import { toggleFollowAction } from './actions';
 
 /**
@@ -55,6 +56,8 @@ export function FollowButton({
     startTransition(async () => {
       try {
         await toggleFollowAction(postId, wasFollowing);
+        // Following, not unfollowing, is the moment to offer push: once per phone, ever.
+        if (!wasFollowing) requestPushPrompt('followed');
       } catch {
         setFollowing(wasFollowing);
         setCount((c) => Math.max(0, c + (wasFollowing ? step : -step)));

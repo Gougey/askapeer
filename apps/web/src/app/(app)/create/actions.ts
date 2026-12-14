@@ -62,5 +62,6 @@ export async function createPostAction(
    * cached list without it would be worse than the thread we came from.
    */
   revalidatePath('/discussions');
-  redirect('/discussions');
+  // `posted=1` offers push once on this phone (`PushPrompt`), then leaves the address.
+  redirect('/discussions?posted=1');
 }
