@@ -2,6 +2,12 @@
 
 **For:** the pilot group and the team · Each release has a version number, shown at the foot of the Profile screen ("Askapeer 0.9.0 · build a3f30f4 · 12 Nov 2026"). If something looks wrong, quoting that line tells us exactly what you are running.
 
+## 0.12.1 — December 2026: a tidier results line
+
+- **My Research is less cluttered once you've searched.** "Search for research on topics you want to explore" gives way to how many papers were found, and **Get alerts** sits on the same line as Sort by: just the bell and the words.
+- **No "Alerts off" message.** Tapping Alerts on simply turns them off.
+- **Discussions matches.** Once you've searched, how many discussions were found replaces the line under the heading, with Sort by on its own below the search.
+
 ## 0.12.0 — December 2026: alerts for new papers
 
 - **Get alerts on a Research search.** After searching, tap **Get alerts** on the results line. Every Monday morning you'll be told about papers added to AskaPeer that week that match it, by email and in Activity, and on your phone if push is on. Tap **Alerts on** to stop; Undo is offered for a few seconds.

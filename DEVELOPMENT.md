@@ -593,11 +593,14 @@ personalised feed had both been built and reversed, so this is the lighter versi
 Adrian on 13 December 2026: **papers only, up to 5 saved searches, weekly.** What Research shows
 is unchanged and the same for everyone.
 
-- **The switch.** `feed/alerts/AlertToggle.tsx` sits under the results line whenever a keyword or
-  a type of paper is set: "Get alerts" or "Alerts on", never disabled. The feed response carries
-  `alertId` for the criteria on screen (stamped on in the controller, like `saved`, so the search
-  itself never sees the member). Turning it off offers Undo for 8 seconds. The sixth is refused
-  with a 409 whose message is shown as it is, with a link to Settings.
+- **The switch.** `feed/alerts/AlertToggle.tsx` sits on the results line, left of Sort by,
+  whenever a keyword or a type of paper is set: a bell and "Get alerts" or "Alerts on", never
+  disabled, no pill. Once a search has run, the count replaces the intro line under the heading
+  and leaves the results line to the switch and Sort by (Adrian, 0.12.1). The feed response
+  carries `alertId` for the criteria on screen (stamped on in the controller, like `saved`, so
+  the search itself never sees the member). Turning it off just turns it off: the "Alerts off ·
+  Undo" line was cut as clutter. The sixth is refused with a 409 whose message is shown as it
+  is, with a link to Settings. Its notes take their own line under the row (`basis-full`).
 - **What a search is.** `research.saved_searches`: keyword (lowercased, single spaces) and type of
   paper. Sort and period are ignored. Unique `NULLS NOT DISTINCT`, so two keyword-only searches
   with the same words are one. ⚠️ An index on `evidence::text` fails: an enum cast is not

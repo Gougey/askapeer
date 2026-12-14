@@ -132,9 +132,18 @@ export default async function FeedPage({
           feed of articles, and false the moment it began starting empty. A first visit is now
           a heading, a panel and nothing else, which explains itself to nobody.
         */}
-        <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
-          {t('intro')}
-        </p>
+        {/* Once something has been searched, how many papers were found takes the place of the
+            line saying what the page is for (Adrian, December 2026): the screen has explained
+            itself by then, and the results line below has room for the alert switch. */}
+        {page?.total != null ? (
+          <p className="text-sm font-medium" aria-live="polite">
+            {t('resultsCount', { count: page.total })}
+          </p>
+        ) : (
+          <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
+            {t('intro')}
+          </p>
+        )}
       </div>
 
       {/*
@@ -158,7 +167,6 @@ export default async function FeedPage({
               member typed even when a corrected spelling is what found these. */}
           {page.total !== null && (
             <ResultsBar
-              count={t('resultsCount', { count: page.total })}
               note={
                 page.correctedQuery && filters.q
                   ? ts('corrected', { query: filters.q, corrected: page.correctedQuery })
