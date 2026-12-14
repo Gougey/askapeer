@@ -57,9 +57,17 @@ export default async function DiscussionsPage({
     <main className="flex flex-col" style={{ gap: 'var(--space-4)', padding: 'var(--space-4)' }}>
       <div className="flex flex-col" style={{ gap: 'var(--space-1)' }}>
         <h1 className="text-xl font-semibold">{t('heading')}</h1>
-        <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
-          {t('intro')}
-        </p>
+        {/* As on My Research: once something has been searched, how many were found takes
+            the place of the line saying what the page is for (Adrian, December 2026). */}
+        {found && !cursor ? (
+          <p className="text-sm font-medium" aria-live="polite">
+            {t('resultsCount', { count: found.total })}
+          </p>
+        ) : (
+          <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
+            {t('intro')}
+          </p>
+        )}
       </div>
 
       {/* Keyed so that tapping the tab, which drops the criteria, gets an empty panel: the
@@ -77,7 +85,6 @@ export default async function DiscussionsPage({
 
       {found && !cursor && (
         <ResultsBar
-          count={t('resultsCount', { count: found.total })}
           note={
             found.correctedQuery && filters.q
               ? ts('corrected', { query: filters.q, corrected: found.correctedQuery })

@@ -6,6 +6,7 @@
 
 - **My Research is less cluttered once you've searched.** "Search for research on topics you want to explore" gives way to how many papers were found, and **Get alerts** sits on the same line as Sort by: just the bell and the words.
 - **No "Alerts off" message.** Tapping Alerts on simply turns them off.
+- **Discussions matches.** Once you've searched, how many discussions were found replaces the line under the heading, with Sort by on its own below the search.
 
 ## 0.12.0 — December 2026: alerts for new papers
 
