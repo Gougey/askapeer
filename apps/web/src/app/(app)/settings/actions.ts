@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { API_ORIGIN } from '@/lib/api';
-import type { NotificationPreference } from '@/lib/notifications';
+import { fetchNotificationPreferences, type NotificationPreference } from '@/lib/notifications';
 import { forgetPush, PUSH_COOKIE, rememberPush } from '@/lib/push-cookie';
 import { cookies } from 'next/headers';
 import { ACCESS_COOKIE, getAccessToken, REFRESH_COOKIE } from '@/lib/session';
@@ -39,6 +39,16 @@ export async function setNotificationPreferenceAction(update: PreferenceUpdate):
   });
   if (!res.ok) throw new Error(`Could not save that preference (${res.status}).`);
   revalidatePath('/settings/notifications');
+}
+
+/**
+ * The key a phone needs to subscribe, or null where push is not set up. Fetched only when the
+ * one-off prompt is about to appear, so no page pays for it on every visit.
+ */
+export async function pushKeyAction(): Promise<string | null> {
+  const token = await getAccessToken();
+  if (!token) return null;
+  return (await fetchNotificationPreferences(token)).pushKey;
 }
 
 /** Register this device for push. Answers whether it worked, for the switch to show. */

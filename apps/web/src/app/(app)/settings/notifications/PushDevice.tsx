@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { isInstalled, isIos, pushSupported, subscribe } from '@/lib/push-client';
 import { disablePushAction, enablePushAction, testPushAction } from '../actions';
 import { Switch } from './PreferenceRow';
 
@@ -30,7 +31,7 @@ export function PushDevice({
   useEffect(() => {
     let live = true;
     (async () => {
-      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      if (!pushSupported()) {
         return isIos() && !isInstalled() ? 'needsInstall' : 'unsupported';
       }
       // Registered now rather than on the press: iOS allows the permission question only as the
@@ -154,43 +155,5 @@ export function PushDevice({
         {note ? t(note) : ''}
       </p>
     </div>
-  );
-}
-
-async function subscribe(pushKey: string): Promise<PushSubscription> {
-  const { pushManager } = await navigator.serviceWorker.ready;
-  const options = { userVisibleOnly: true, applicationServerKey: toBytes(pushKey) };
-  try {
-    return await pushManager.subscribe(options);
-  } catch (error) {
-    // Subscribed already, under a key we no longer use. Start again with this one.
-    const old = await pushManager.getSubscription();
-    if (!old) throw error;
-    await old.unsubscribe();
-    return pushManager.subscribe(options);
-  }
-}
-
-/** The key as bytes: Safari does not take it as text. */
-function toBytes(base64url: string): Uint8Array<ArrayBuffer> {
-  const base64 = base64url.replace(/-/g, '+').replace(/_/g, '/');
-  const text = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='));
-  const bytes = new Uint8Array(new ArrayBuffer(text.length));
-  for (let i = 0; i < text.length; i += 1) bytes[i] = text.charCodeAt(i);
-  return bytes;
-}
-
-function isIos(): boolean {
-  // An iPad calls itself a Mac; the touch screen gives it away.
-  return (
-    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
-  );
-}
-
-function isInstalled(): boolean {
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (navigator as { standalone?: boolean }).standalone === true
   );
 }

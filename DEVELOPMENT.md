@@ -1795,6 +1795,17 @@ Web Push, straight from the API to Apple's or Google's push service (`notificati
 - **On only where `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are set** (Fly secrets on the API). With
   neither, Settings says "coming soon". ⚠️ Never replace a live pair: every phone would have to be
   switched on again.
+- **The one-off prompt (step 2, 0.13.0).** `components/PushPrompt.tsx`, mounted once in the app
+  shell, offers push the first time someone posts a question or case (the create actions redirect
+  to `/discussions?posted=1`, which it reads and strips) or follows a discussion (`FollowButton`
+  calls `requestPushPrompt`). **Once per phone, ever** (Adrian, 14 December 2026): it sets
+  `localStorage['ap:push-asked']` as it appears, so "Not now" is never asked again and Settings is
+  the way back. It stays away unless the browser's permission is still `default`, push is
+  supported (so never in iPhone Safari) and there is no subscription. The key is fetched only
+  then (`pushKeyAction`), so no page pays for it. ⚠️ `requestPermission()` stays the first await
+  in Turn on. Helpers shared with `PushDevice` live in `lib/push-client.ts`. To see it in a
+  browser that has blocked notifications, stub `Notification.permission` to `default` and
+  navigate client-side (`window.next.router.push`).
 - **Going native** keeps the preferences, the wording and the queue. It adds `apns` and `fcm` to
   `push_subscriptions.transport`, and replaces `PushDevice` and the send.
 

@@ -626,5 +626,14 @@
     "shotThread": "A discussion: follow the question, and award its answers Insightful or Useful",
     "shotResearch": "The Research tab",
     "footer": "Askapeer — The No Ego Sports Medicine Network"
+  },
+  "pushPrompt": {
+    "titlePosted": "Want to know when someone answers?",
+    "titleFollowed": "Want to know when this discussion moves on?",
+    "body": "Turn on notifications for this phone. Your lock screen never shows what a discussion is about or who posted.",
+    "turnOn": "Turn on",
+    "notNow": "Not now",
+    "done": "Notifications are on for this phone. You can change them in Settings › Notifications.",
+    "failed": "That did not work. You can try again in Settings › Notifications."
   }
 }

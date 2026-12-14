@@ -181,5 +181,6 @@ export async function publishCaseAction(
   // (see createPostAction's note on why not the thread).
   revalidatePath('/discussions');
   revalidatePath('/activity/drafts');
-  redirect('/discussions');
+  // `posted=1` offers push once on this phone (`PushPrompt`), then leaves the address.
+  redirect('/discussions?posted=1');
 }

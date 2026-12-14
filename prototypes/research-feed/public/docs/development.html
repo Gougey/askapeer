@@ -2641,6 +2641,24 @@ permission from an app that does not.</li>
 <code>VAPID_PRIVATE_KEY</code> are set</strong> (Fly secrets on the
 API). With neither, Settings says “coming soon”. ⚠️ Never replace a live
 pair: every phone would have to be switched on again.</li>
+<li><strong>The one-off prompt (step 2, 0.13.0).</strong>
+<code>components/PushPrompt.tsx</code>, mounted once in the app shell,
+offers push the first time someone posts a question or case (the create
+actions redirect to <code>/discussions?posted=1</code>, which it reads
+and strips) or follows a discussion (<code>FollowButton</code> calls
+<code>requestPushPrompt</code>). <strong>Once per phone, ever</strong>
+(Adrian, 14 December 2026): it sets
+<code>localStorage['ap:push-asked']</code> as it appears, so “Not now”
+is never asked again and Settings is the way back. It stays away unless
+the browser’s permission is still <code>default</code>, push is
+supported (so never in iPhone Safari) and there is no subscription. The
+key is fetched only then (<code>pushKeyAction</code>), so no page pays
+for it. ⚠️ <code>requestPermission()</code> stays the first await in
+Turn on. Helpers shared with <code>PushDevice</code> live in
+<code>lib/push-client.ts</code>. To see it in a browser that has blocked
+notifications, stub <code>Notification.permission</code> to
+<code>default</code> and navigate client-side
+(<code>window.next.router.push</code>).</li>
 <li><strong>Going native</strong> keeps the preferences, the wording and
 the queue. It adds <code>apns</code> and <code>fcm</code> to
 <code>push_subscriptions.transport</code>, and replaces
