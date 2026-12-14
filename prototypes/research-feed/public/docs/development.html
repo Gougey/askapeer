@@ -878,13 +878,17 @@ weekly.</strong> What Research shows is unchanged and the same for
 everyone.</p>
 <ul>
 <li><strong>The switch.</strong>
-<code>feed/alerts/AlertToggle.tsx</code> sits under the results line
-whenever a keyword or a type of paper is set: “Get alerts” or “Alerts
-on”, never disabled. The feed response carries <code>alertId</code> for
-the criteria on screen (stamped on in the controller, like
-<code>saved</code>, so the search itself never sees the member). Turning
-it off offers Undo for 8 seconds. The sixth is refused with a 409 whose
-message is shown as it is, with a link to Settings.</li>
+<code>feed/alerts/AlertToggle.tsx</code> sits on the results line, left
+of Sort by, whenever a keyword or a type of paper is set: a bell and
+“Get alerts” or “Alerts on”, never disabled, no pill. Once a search has
+run, the count replaces the intro line under the heading and leaves the
+results line to the switch and Sort by (Adrian, 0.12.1). The feed
+response carries <code>alertId</code> for the criteria on screen
+(stamped on in the controller, like <code>saved</code>, so the search
+itself never sees the member). Turning it off just turns it off: the
+“Alerts off · Undo” line was cut as clutter. The sixth is refused with a
+409 whose message is shown as it is, with a link to Settings. Its notes
+take their own line under the row (<code>basis-full</code>).</li>
 <li><strong>What a search is.</strong>
 <code>research.saved_searches</code>: keyword (lowercased, single
 spaces) and type of paper. Sort and period are ignored. Unique

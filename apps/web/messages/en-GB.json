@@ -570,8 +570,6 @@
       "on": "Alerts on",
       "onNote": "We'll email you on Mondays when new papers match this search.",
       "manage": "Manage alerts in Settings.",
-      "offNote": "Alerts off.",
-      "undo": "Undo",
       "openSettings": "Open Settings",
       "failed": "That did not work. Please try again."
     }
