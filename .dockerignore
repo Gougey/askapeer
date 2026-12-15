@@ -10,3 +10,5 @@ docs
 prototypes
 *.md
 **/*.tsbuildinfo
+# The web app builds its release notes page from the changelog (apps/web/next.config.mjs).
+!docs/CHANGELOG.md

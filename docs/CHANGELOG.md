@@ -2,6 +2,10 @@
 
 **For:** the pilot group and the team · Each release has a version number, shown at the foot of the Profile screen ("Askapeer 0.9.0 · build a3f30f4 · 12 Nov 2026"). If something looks wrong, quoting that line tells us exactly what you are running.
 
+## 0.13.1 — December 2026: what's new, in the app
+
+- **Release notes in the app.** Under the version number at the foot of Profile, **What's new in each release** opens this list: what changed in each version since the pilot began, newest first, with yours marked.
+
 ## 0.13.0 — December 2026: an offer of notifications
 
 - **A one-off offer of push notifications.** The first time you post a question or case, or follow a discussion, AskaPeer asks once whether you'd like notifications on that phone: "Want to know when someone answers?" Tap **Turn on**, or **Not now** and it won't ask again on that phone. You can always turn them on in Settings › Notifications.
@@ -15,7 +19,7 @@
 
 ## 0.12.0 — December 2026: alerts for new papers
 
-- **Get alerts on a Research search.** After searching, tap **Get alerts** on the results line. Every Monday morning you'll be told about papers added to AskaPeer that week that match it, by email and in Activity, and on your phone if push is on. Tap **Alerts on** to stop; Undo is offered for a few seconds.
+- **Get alerts on a Research search.** After searching, tap **Get alerts** on the results line. Every Monday morning you'll be told about papers added to AskaPeer that week that match it, by email and in Activity, and on your phone if push is on. Tap **Alerts on** to stop.
 - **Up to 5 saved searches.** A search is its keyword and type of paper; changing the sort or the period doesn't make it a different search. See and remove them in **Settings › Notifications**.
 - **Only recent papers.** An alert lists papers published in the past year, so older papers being added to the library don't fill it. Each search shows its five strongest new papers by evidence, then how many more there are.
 - **Weeks with nothing new send nothing.**

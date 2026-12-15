@@ -90,6 +90,14 @@ export default async function ProfilePage() {
             : t('versionLocal', { version: build.version });
         })()}
       </p>
+      {/* What changed in each release, from the changelog (Adrian, December 2026). */}
+      <Link
+        href="/profile/releases"
+        className="-mt-2 flex min-h-11 items-center justify-center text-sm font-medium"
+        style={{ color: 'var(--color-accent)' }}
+      >
+        {t('releaseNotes')}
+      </Link>
     </main>
   );
 }

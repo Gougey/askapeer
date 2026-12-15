@@ -1371,7 +1371,15 @@ One version number for the whole app, in the root `package.json`, starting at **
 - **Where it shows:** the foot of Profile ("Askapeer 0.9.0 · build a3f30f4 · 12 Nov 2026") and the API's `/health` (`version`, and `build.sha` and `build.date`). Locally, Profile says "local build".
 - **How the build gets in:** the deploy workflow passes `GIT_SHA` and `BUILD_DATE` as Docker build arguments, which become runtime environment in both images. The web app takes `version` from `package.json` at build (`next.config.mjs`); the API reads it at start (`health/build-info.ts`).
 - ⚠️ **The deploy checks what live is serving.** After deploying the API, the workflow polls `/health` until `build.sha` is the commit it just deployed, and fails if it never is. That is the check "verify what is served, not the deploy job" asked for, after a delayed GitHub event once shipped an older commit over a newer one with both jobs green.
-- **To release:** `npm version <x.y.z> --no-git-tag-version --workspaces-update=false` at the root, add a section to `docs/CHANGELOG.md` ("What's new", on the docs site), and merge. Live-data rules still apply: check activity first, and no migration without Adrian's yes.
+- **Members read the changelog in the app** (0.13.1): Profile links from the version line to
+  `/profile/releases`, which renders `docs/CHANGELOG.md` newest first and marks the member's own
+  version. The file is inlined at build (`RELEASE_NOTES` in `next.config.mjs`), so the web image
+  must contain it: `.dockerignore` re-includes `docs/CHANGELOG.md`, and the web `Dockerfile`
+  copies it in. The page understands only what the changelog uses: `## <version> — <when>:
+  <title>`, paragraphs, `- ` bullets, **bold** and *italic* (`lib/release-notes.ts`). ⚠️ Write
+  every entry for members, since they read it word for word, and fix an older entry when a later
+  release takes something away (0.12.0 no longer mentions Undo).
+- **To release:** `npm version <x.y.z> --no-git-tag-version --workspaces-update=false` at the root, add a section to `docs/CHANGELOG.md` ("What's new", in the app and on the docs site), and merge. Live-data rules still apply: check activity first, and no migration without Adrian's yes.
 
 ## Closed pilot — the invitation list and the clear-down (October 2026)
 
