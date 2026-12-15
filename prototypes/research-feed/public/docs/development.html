@@ -2071,11 +2071,25 @@ deploying the API, the workflow polls <code>/health</code> until
 never is. That is the check “verify what is served, not the deploy job”
 asked for, after a delayed GitHub event once shipped an older commit
 over a newer one with both jobs green.</li>
+<li><strong>Members read the changelog in the app</strong> (0.13.1):
+Profile links from the version line to <code>/profile/releases</code>,
+which renders <code>docs/CHANGELOG.md</code> newest first and marks the
+member’s own version. The file is inlined at build
+(<code>RELEASE_NOTES</code> in <code>next.config.mjs</code>), so the web
+image must contain it: <code>.dockerignore</code> re-includes
+<code>docs/CHANGELOG.md</code>, and the web <code>Dockerfile</code>
+copies it in. The page understands only what the changelog uses:
+<code>## &lt;version&gt; — &lt;when&gt;: &lt;title&gt;</code>,
+paragraphs, <code>-</code> bullets, <strong>bold</strong> and
+<em>italic</em> (<code>lib/release-notes.ts</code>). ⚠️ Write every
+entry for members, since they read it word for word, and fix an older
+entry when a later release takes something away (0.12.0 no longer
+mentions Undo).</li>
 <li><strong>To release:</strong>
 <code>npm version &lt;x.y.z&gt; --no-git-tag-version --workspaces-update=false</code>
 at the root, add a section to <code>docs/CHANGELOG.md</code> (“What’s
-new”, on the docs site), and merge. Live-data rules still apply: check
-activity first, and no migration without Adrian’s yes.</li>
+new”, in the app and on the docs site), and merge. Live-data rules still
+apply: check activity first, and no migration without Adrian’s yes.</li>
 </ul>
 <h2
 id="closed-pilot-the-invitation-list-and-the-clear-down-october-2026">Closed

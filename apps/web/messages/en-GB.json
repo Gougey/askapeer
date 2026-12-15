@@ -104,13 +104,21 @@
       "adminConsole": "Admin console",
       "settings": "Settings",
       "version": "Askapeer {version} · build {build} · {date}",
-      "versionLocal": "Askapeer {version} · local build"
+      "versionLocal": "Askapeer {version} · local build",
+      "releaseNotes": "What's new in each release"
     },
     "unreadNotifications": "{count, plural, one {# unread notification} other {# unread notifications}}",
     "back": "Back",
     "cancel": "Cancel",
     "toTop": "AskaPeer, scroll to top",
-    "toTopShort": "Scroll to top"
+    "toTopShort": "Scroll to top",
+    "releases": {
+      "heading": "What's new",
+      "intro": "What changed in each version of AskaPeer, newest first. Your version is shown at the foot of Profile.",
+      "version": "Version {version}",
+      "current": "your version",
+      "none": "No release notes yet."
+    }
   },
   "identityCheck": {
     "title": "Confirm your identity",

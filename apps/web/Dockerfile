@@ -14,6 +14,8 @@ RUN npm ci
 # itself has to be in the image, not just its manifest.
 COPY packages/design-tokens packages/design-tokens
 COPY apps/web apps/web
+# The release notes page is built from the changelog (next.config.mjs).
+COPY docs/CHANGELOG.md docs/CHANGELOG.md
 RUN npm run build -w apps/web
 
 FROM node:24-slim AS runner

@@ -1,6 +1,6 @@
 {
   "name": "askapeer",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "private": true,
   "description": "Askapeer — verified, pseudonymous professional network for sports medicine practitioners.",
   "workspaces": [
