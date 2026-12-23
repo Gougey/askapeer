@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 /**
  * A list card's two halves: the heading, always shown, and the details behind the arrow
  * (pilot feedback, December 2026). Closed by default, so far more titles fit on a phone.
+ * A card can also have a `footer`, always shown, which the details open above.
  *
  * The card opens its page through a link stretched over the whole of it, so the arrow needs
  * `relative z-10` to sit above that layer; without it every press would open the page.
@@ -17,6 +18,7 @@ export function CardDetails({
   id,
   label,
   heading,
+  footer,
   children,
 }: {
   /** Unique across both lists: posts and articles share the one store. */
@@ -24,6 +26,8 @@ export function CardDetails({
   /** The title, so a screen reader hears which card the arrow belongs to. */
   label: string;
   heading: ReactNode;
+  /** Shown whether the card is open or closed. */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const t = useTranslations('cards');
@@ -85,6 +89,7 @@ export function CardDetails({
       >
         {children}
       </div>
+      {footer && <div style={{ marginTop: 'var(--space-2)' }}>{footer}</div>}
     </>
   );
 }

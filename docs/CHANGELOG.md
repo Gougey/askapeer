@@ -2,6 +2,10 @@
 
 **For:** the pilot group and the team · Each release has a version number, shown at the foot of the Profile screen ("Askapeer 0.9.0 · build a3f30f4 · 12 Nov 2026"). If something looks wrong, quoting that line tells us exactly what you are running.
 
+## 0.13.2 — December 2026: more on each discussion
+
+- **See who asked, and when, at a glance.** Each discussion in the list now shows its author, date, answers and followers under the title. Tap the arrow for the description and tags, as before.
+
 ## 0.13.1 — December 2026: what's new, in the app
 
 - **Release notes in the app.** Under the version number at the foot of Profile, **What's new in each release** opens this list: what changed in each version since the pilot began, newest first, with yours marked.
