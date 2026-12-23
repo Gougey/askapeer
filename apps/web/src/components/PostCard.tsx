@@ -101,30 +101,35 @@ export async function PostCard({ post }: { post: PostCardDto }) {
             </Link>
           </>
         }
+        footer={
+          /*
+            Two lines, because they answer different questions (Option B). The first is the
+            person: the handle and their standing, in grey. The second is this post: when it was
+            asked, then its answers and following, each in its own colour, grey at zero. Icons
+            and numbers only, in tabular figures so they line up down a scrolling list.
+
+            No Insightful or Useful here: those are awarded to answers only (Adrian and Andrew,
+            21 October 2026). A question's worth shows in how many people follow it.
+
+            Always shown, unlike the description and tags above it: who asked, when, and how
+            busy it is are what a reader chooses by (Adrian, 23 December 2026).
+          */
+          <span
+            className="flex flex-col gap-1.5 border-t pt-2 text-xs"
+            style={{ borderColor: 'var(--color-border)', color: 'var(--color-muted)' }}
+          >
+            <AuthorLine author={post.author} />
+            <span className="flex items-center justify-between gap-2">
+              <PostedAt iso={post.createdAt} editedIso={post.editedAt} className="shrink-0 text-xs" />
+              <PostStats post={post} />
+            </span>
+          </span>
+        }
       >
         <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
           {post.snippet}
         </p>
         <TagList tags={post.tags} />
-        {/*
-          Two lines, because they answer different questions (Option B). The first is the
-          person: the handle and their standing, in grey. The second is this post: when it was
-          asked, then its answers and following, each in its own colour, grey at zero. Icons
-          and numbers only, in tabular figures so they line up down a scrolling list.
-
-          No Insightful or Useful here: those are awarded to answers only (Adrian and Andrew,
-          21 October 2026). A question's worth shows in how many people follow it.
-        */}
-        <span
-          className="flex flex-col gap-1.5 border-t pt-2 text-xs"
-          style={{ borderColor: 'var(--color-border)', color: 'var(--color-muted)' }}
-        >
-          <AuthorLine author={post.author} />
-          <span className="flex items-center justify-between gap-2">
-            <PostedAt iso={post.createdAt} editedIso={post.editedAt} className="shrink-0 text-xs" />
-            <PostStats post={post} />
-          </span>
-        </span>
       </CardDetails>
     </li>
   );
